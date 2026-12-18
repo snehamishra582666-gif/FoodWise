@@ -1,0 +1,6 @@
+Model,RMSLE,RMSE,MAE,WAPE_pct,R2,Bias_pct
+Random_Forest,0.4867,158.36,69.36,28.27,0.8028,-9.71
+XGBoost_Regressor,0.4799,161.87,69.57,28.36,0.794,-10.95
+Hist_Gradient_Boosting,0.4816,166.89,70.7,28.82,0.781,-10.95
+Baseline_4Wk_MA,0.6491,263.13,101.26,41.28,0.4557,1.4
+Ridge_Regression,0.6602,1010.61,154.82,63.11,-7.03,9.1

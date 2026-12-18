@@ -1,0 +1,459 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>FoodWise – Smart Food Waste & Demand Intelligence Dashboard</title>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
+  <style>
+    :root {
+      --bg: #f1f5f9;
+      --card: #ffffff;
+      --primary: #0f4c5c;
+      --accent: #2a9d8f;
+      --warn: #e36414;
+      --danger: #d62828;
+      --text: #0f172a;
+      --muted: #64748b;
+      --border: #e2e8f0;
+    }
+    * { box-sizing: border-box; font-family: 'Segoe UI', system-ui, -apple-system, sans-serif; }
+    body { margin: 0; background: var(--bg); color: var(--text); }
+    header {
+      background: linear-gradient(135deg, #0f4c5c 0%, #16697a 100%);
+      color: #fff;
+      padding: 18px 28px;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      box-shadow: 0 2px 8px rgba(15,23,42,0.15);
+    }
+    header h1 { margin: 0; font-size: 1.35rem; letter-spacing: -0.01em; }
+    header p { margin: 4px 0 0; font-size: 0.84rem; opacity: 0.88; }
+    .badge {
+      background: rgba(255,255,255,0.16);
+      padding: 6px 12px;
+      border-radius: 999px;
+      font-size: 0.78rem;
+      font-weight: 600;
+    }
+    .toolbar {
+      background: var(--card);
+      border-bottom: 1px solid var(--border);
+      padding: 12px 28px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+    }
+    .tabs { display: flex; gap: 8px; flex-wrap: wrap; }
+    .tab-btn {
+      border: 1px solid var(--border);
+      background: #f8fafc;
+      color: var(--text);
+      padding: 8px 14px;
+      border-radius: 8px;
+      cursor: pointer;
+      font-weight: 600;
+      font-size: 0.84rem;
+      transition: all 0.15s;
+    }
+    .tab-btn.active {
+      background: var(--primary);
+      color: #fff;
+      border-color: var(--primary);
+    }
+    .filters { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+    .filters label { font-size: 0.78rem; color: var(--muted); font-weight: 600; }
+    .filters select {
+      padding: 6px 10px;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      font-size: 0.83rem;
+      background: #fff;
+    }
+    main { max-width: 1400px; margin: 20px auto; padding: 0 24px 40px; }
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+      gap: 14px;
+      margin-bottom: 20px;
+    }
+    .kpi-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 16px 18px;
+      box-shadow: 0 1px 3px rgba(15,23,42,0.05);
+      border-top: 4px solid var(--primary);
+    }
+    .kpi-card.accent { border-top-color: var(--accent); }
+    .kpi-card.warn { border-top-color: var(--warn); }
+    .kpi-card.danger { border-top-color: var(--danger); }
+    .kpi-label { font-size: 0.76rem; font-weight: 600; color: var(--muted); text-transform: uppercase; }
+    .kpi-value { font-size: 1.55rem; font-weight: 700; margin: 6px 0 4px; color: var(--text); }
+    .kpi-sub { font-size: 0.76rem; color: var(--muted); }
+    .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(460px, 1fr)); gap: 18px; margin-bottom: 20px; }
+    .panel {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 18px 20px;
+      box-shadow: 0 1px 3px rgba(15,23,42,0.05);
+    }
+    .panel h3 { margin: 0 0 4px; font-size: 1rem; color: var(--primary); }
+    .panel .sub { margin: 0 0 14px; font-size: 0.8rem; color: var(--muted); }
+    .chart-box { position: relative; height: 310px; }
+    table { width: 100%; border-collapse: collapse; font-size: 0.83rem; }
+    th, td { padding: 8px 10px; border-bottom: 1px solid var(--border); text-align: left; }
+    th { background: #f8fafc; font-weight: 700; color: var(--primary); }
+    tr:hover td { background: #f8fafc; }
+    .pill { padding: 2px 8px; border-radius: 999px; font-size: 0.74rem; font-weight: 700; display: inline-block; }
+    .pill-Critical, .pill-HIGH_RISK { background: #fee2e2; color: #b91c1c; }
+    .pill-High, .pill-MEDIUM_RISK { background: #ffedd5; color: #c2410c; }
+    .pill-Medium { background: #fef3c7; color: #b45309; }
+    .pill-Low, .pill-LOW_RISK { background: #d1fae5; color: #047857; }
+    .hidden { display: none; }
+    .note-banner {
+      background: #fffbeb;
+      border: 1px solid #fde68a;
+      color: #92400e;
+      border-radius: 10px;
+      padding: 10px 16px;
+      font-size: 0.82rem;
+      margin-bottom: 18px;
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div>
+      <h1>FoodWise – Smart Food Waste &amp; Demand Intelligence System</h1>
+      <p>End-to-End Restaurant Demand, Spoilage Risk &amp; ML Prep Optimization (77 Kitchens · 51 Meals · Weeks 1–155)</p>
+    </div>
+    <div class="badge">Data Transparency: Observed Orders + Simulated Waste Layer</div>
+  </header>
+
+  <div class="toolbar">
+    <div class="tabs">
+      <button class="tab-btn active" onclick="switchTab('overview', this)">1. Executive Overview</button>
+      <button class="tab-btn" onclick="switchTab('waste', this)">2. Waste &amp; Perishability</button>
+      <button class="tab-btn" onclick="switchTab('promo', this)">3. Promo &amp; Kitchen Efficiency</button>
+      <button class="tab-btn" onclick="switchTab('ml', this)">4. ML Forecast &amp; ABC-XYZ Plan</button>
+    </div>
+    <div class="filters">
+      <label>Region:
+        <select id="regionFilter" onchange="renderAll()">
+          <option value="ALL">All Regions</option>
+        </select>
+      </label>
+      <label>Kitchen Type:
+        <select id="typeFilter" onchange="renderAll()">
+          <option value="ALL">All Types</option>
+        </select>
+      </label>
+      <label>Perishability:
+        <select id="tierFilter" onchange="renderAll()">
+          <option value="ALL">All Tiers</option>
+        </select>
+      </label>
+    </div>
+  </div>
+
+  <main>
+    <div class="note-banner">
+      <strong>Data Provenance:</strong> Fulfilled orders and prices are observed from the real-world Food Demand Forecasting dataset (Weeks 1–145).
+      Prep quantities, spoilage units, waste costs, and ML savings are transparently estimated using domain-calibrated hospitality benchmarks.
+    </div>
+
+    <!-- TAB 1: OVERVIEW -->
+    <section id="tab-overview">
+      <div class="kpi-grid" id="kpi-overview"></div>
+      <div class="grid-2">
+        <div class="panel">
+          <h3>Weekly Order Demand &amp; Simulated Waste Cost Trajectory</h3>
+          <p class="sub">Observed orders (Weeks 1–145) overlaid with simulated legacy kitchen waste cost (₹M)</p>
+          <div class="chart-box"><canvas id="chartWeekly"></canvas></div>
+        </div>
+        <div class="panel">
+          <h3>Simulated Waste Cost by Meal Category (Filtered)</h3>
+          <p class="sub">Interactive response to Region, Kitchen Type &amp; Perishability filters</p>
+          <div class="chart-box"><canvas id="chartCatWaste"></canvas></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 2: WASTE & PERISHABILITY -->
+    <section id="tab-waste" class="hidden">
+      <div class="grid-2">
+        <div class="panel">
+          <h3>Revenue vs. Simulated Waste Exposure by Perishability Tier</h3>
+          <p class="sub">Critical (1-day) &amp; High (2-day) shelf-life categories drive disproportionate waste</p>
+          <div class="chart-box"><canvas id="chartTier"></canvas></div>
+        </div>
+        <div class="panel">
+          <h3>Top 15 High-Waste Kitchen-Meal Intervention Targets</h3>
+          <p class="sub">Prioritized by simulated waste cost (INR) for split-shift micro-batching</p>
+          <div style="max-height: 310px; overflow: auto;">
+            <table id="tableTopPairs"></table>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 3: PROMO & KITCHEN EFFICIENCY -->
+    <section id="tab-promo" class="hidden">
+      <div class="grid-2">
+        <div class="panel">
+          <h3>Promo Channel Lift vs. Waste &amp; Stockout Dilemma</h3>
+          <p class="sub">Emailer + Homepage lifts avg orders 3.86x, exposing static prep buffers to severe stockouts</p>
+          <div class="chart-box"><canvas id="chartPromo"></canvas></div>
+        </div>
+        <div class="panel">
+          <h3>Regional &amp; Kitchen-Type Performance Summary</h3>
+          <p class="sub">Simulated waste rate &amp; average risk score across filtered kitchen segments</p>
+          <div style="max-height: 310px; overflow: auto;">
+            <table id="tableRegions"></table>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 4: ML FORECAST & INVENTORY -->
+    <section id="tab-ml" class="hidden">
+      <div class="kpi-grid" id="kpi-ml"></div>
+      <div class="grid-2">
+        <div class="panel">
+          <h3>Holdout Backtest (Wks 126–145) &amp; 10-Week Future Forecast (Wks 146–155)</h3>
+          <p class="sub">Random Forest / XGBoost demand vs actuals + recursive 10-week prep plan</p>
+          <div class="chart-box"><canvas id="chartMLForecast"></canvas></div>
+        </div>
+        <div class="panel">
+          <h3>ABC-XYZ Inventory &amp; Safety Stock Summary</h3>
+          <p class="sub">Active kitchen-meal pairs segmented by Revenue Pareto (ABC) &amp; Volatility (XYZ)</p>
+          <div class="chart-box"><canvas id="chartABCXYZ"></canvas></div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    const DATA = {"cube": [{"region_code": 23, "center_type": "TYPE_A", "category": "Beverages", "perishability_tier": "Low", "orders": 599054, "revenue": 117602018.07, "prep_units": 722748, "wasted_units": 26936, "waste_cost": 1500968.93}, {"region_code": 23, "center_type": "TYPE_A", "category": "Biryani", "perishability_tier": "High", "orders": 4243, "revenue": 1868620.19, "prep_units": 4887, "wasted_units": 1016, "waste_cost": 152779.3}, {"region_code": 23, "center_type": "TYPE_A", "category": "Desert", "perishability_tier": "Medium", "orders": 19705, "revenue": 8307730.75, "prep_units": 23257, "wasted_units": 3811, "waste_cost": 473814.69}, {"region_code": 23, "center_type": "TYPE_A", "category": "Extras", "perishability_tier": "Low", "orders": 43629, "revenue": 7411430.68, "prep_units": 49552, "wasted_units": 3515, "waste_cost": 203972.38}, {"region_code": 23, "center_type": "TYPE_A", "category": "Fish", "perishability_tier": "Critical", "orders": 12290, "revenue": 6953724.93, "prep_units": 13902, "wasted_units": 3542, "waste_cost": 798079.72}, {"region_code": 23, "center_type": "TYPE_A", "category": "Other Snacks", "perishability_tier": "Medium", "orders": 48207, "revenue": 11266098.09, "prep_units": 55843, "wasted_units": 8123, "waste_cost": 587697.64}, {"region_code": 23, "center_type": "TYPE_A", "category": "Pasta", "perishability_tier": "Medium", "orders": 13823, "revenue": 5251522.3, "prep_units": 16601, "wasted_units": 3842, "waste_cost": 465295.1}, {"region_code": 23, "center_type": "TYPE_A", "category": "Pizza", "perishability_tier": "High", "orders": 101265, "revenue": 53254635.65, "prep_units": 122512, "wasted_units": 41986, "waste_cost": 8349226.24}, {"region_code": 23, "center_type": "TYPE_A", "category": "Rice Bowl", "perishability_tier": "High", "orders": 290422, "revenue": 82911744.18, "prep_units": 337567, "wasted_units": 77341, "waste_cost": 8085847.54}, {"region_code": 23, "center_type": "TYPE_A", "category": "Salad", "perishability_tier": "Critical", "orders": 128456, "revenue": 34164721.02, "prep_units": 146636, "wasted_units": 43650, "waste_cost": 4061620.57}, {"region_code": 23, "center_type": "TYPE_A", "category": "Sandwich", "perishability_tier": "Critical", "orders": 241290, "revenue": 64312230.0, "prep_units": 281425, "wasted_units": 92249, "waste_cost": 8724540.05}, {"region_code": 23, "center_type": "TYPE_A", "category": "Seafood", "perishability_tier": "Critical", "orders": 34582, "revenue": 17646197.04, "prep_units": 40040, "wasted_units": 19262, "waste_cost": 4970811.96}, {"region_code": 23, "center_type": "TYPE_A", "category": "Soup", "perishability_tier": "High", "orders": 42662, "revenue": 8990751.53, "prep_units": 52224, "wasted_units": 10148, "waste_cost": 636231.69}, {"region_code": 23, "center_type": "TYPE_A", "category": "Starters", "perishability_tier": "High", "orders": 30278, "revenue": 8000981.05, "prep_units": 35839, "wasted_units": 9663, "waste_cost": 895737.01}, {"region_code": 34, "center_type": "TYPE_A", "category": "Beverages", "perishability_tier": "Low", "orders": 3797447, "revenue": 668481051.74, "prep_units": 4493511, "wasted_units": 157396, "waste_cost": 7238160.52}, {"region_code": 34, "center_type": "TYPE_A", "category": "Biryani", "perishability_tier": "High", "orders": 70345, "revenue": 32061498.89, "prep_units": 80482, "wasted_units": 17174, "waste_cost": 2648130.99}, {"region_code": 34, "center_type": "TYPE_A", "category": "Desert", "perishability_tier": "Medium", "orders": 250833, "revenue": 106439348.79, "prep_units": 299517, "wasted_units": 56870, "waste_cost": 7693227.76}, {"region_code": 34, "center_type": "TYPE_A", "category": "Fish", "perishability_tier": "Critical", "orders": 115053, "revenue": 65009957.07, "prep_units": 128186, "wasted_units": 33433, "waste_cost": 7573056.7}, {"region_code": 34, "center_type": "TYPE_A", "category": "Other Snacks", "perishability_tier": "Medium", "orders": 406134, "revenue": 101918867.12, "prep_units": 474078, "wasted_units": 60371, "waste_cost": 4455309.36}, {"region_code": 34, "center_type": "TYPE_A", "category": "Pasta", "perishability_tier": "Medium", "orders": 185229, "revenue": 71794141.54, "prep_units": 222955, "wasted_units": 51324, "waste_cost": 6358230.86}, {"region_code": 34, "center_type": "TYPE_A", "category": "Pizza", "perishability_tier": "High", "orders": 899389, "revenue": 482562900.15, "prep_units": 1092236, "wasted_units": 276436, "waste_cost": 51995011.34}, {"region_code": 34, "center_type": "TYPE_A", "category": "Rice Bowl", "perishability_tier": "High", "orders": 2169945, "revenue": 586146999.03, "prep_units": 2508900, "wasted_units": 532019, "waste_cost": 51510529.48}, {"region_code": 34, "center_type": "TYPE_A", "category": "Salad", "perishability_tier": "Critical", "orders": 1193483, "revenue": 336201412.6, "prep_units": 1349198, "wasted_units": 299618, "waste_cost": 27923158.78}, {"region_code": 34, "center_type": "TYPE_A", "category": "Sandwich", "perishability_tier": "Critical", "orders": 2181786, "revenue": 569022912.14, "prep_units": 2565776, "wasted_units": 710753, "waste_cost": 63225870.53}, {"region_code": 34, "center_type": "TYPE_A", "category": "Seafood", "perishability_tier": "Critical", "orders": 302632, "revenue": 166437957.75, "prep_units": 357854, "wasted_units": 139217, "waste_cost": 37745767.53}, {"region_code": 34, "center_type": "TYPE_A", "category": "Starters", "perishability_tier": "High", "orders": 637599, "revenue": 171785874.88, "prep_units": 731360, "wasted_units": 127579, "waste_cost": 11382636.98}, {"region_code": 34, "center_type": "TYPE_B", "category": "Beverages", "perishability_tier": "Low", "orders": 1543826, "revenue": 245636406.08, "prep_units": 1799828, "wasted_units": 61463, "waste_cost": 2591629.67}, {"region_code": 34, "center_type": "TYPE_B", "category": "Biryani", "perishability_tier": "High", "orders": 56377, "revenue": 25744706.5, "prep_units": 64387, "wasted_units": 13627, "waste_cost": 2098043.97}, {"region_code": 34, "center_type": "TYPE_B", "category": "Desert", "perishability_tier": "Medium", "orders": 166994, "revenue": 70548680.18, "prep_units": 197881, "wasted_units": 35968, "waste_cost": 4901658.3}, {"region_code": 34, "center_type": "TYPE_B", "category": "Fish", "perishability_tier": "Critical", "orders": 97970, "revenue": 54819457.87, "prep_units": 109345, "wasted_units": 27800, "waste_cost": 6304010.36}, {"region_code": 34, "center_type": "TYPE_B", "category": "Other Snacks", "perishability_tier": "Medium", "orders": 379183, "revenue": 96206229.17, "prep_units": 437336, "wasted_units": 47085, "waste_cost": 3491025.66}, {"region_code": 34, "center_type": "TYPE_B", "category": "Pasta", "perishability_tier": "Medium", "orders": 126651, "revenue": 49152165.99, "prep_units": 152805, "wasted_units": 33291, "waste_cost": 4076719.52}, {"region_code": 34, "center_type": "TYPE_B", "category": "Pizza", "perishability_tier": "High", "orders": 366146, "revenue": 198113618.41, "prep_units": 442898, "wasted_units": 106558, "waste_cost": 20018321.48}, {"region_code": 34, "center_type": "TYPE_B", "category": "Rice Bowl", "perishability_tier": "High", "orders": 1312497, "revenue": 363839696.38, "prep_units": 1520653, "wasted_units": 295157, "waste_cost": 28864653.97}, {"region_code": 34, "center_type": "TYPE_B", "category": "Salad", "perishability_tier": "Critical", "orders": 533513, "revenue": 154232067.17, "prep_units": 606609, "wasted_units": 124903, "waste_cost": 11928280.15}, {"region_code": 34, "center_type": "TYPE_B", "category": "Sandwich", "perishability_tier": "Critical", "orders": 989952, "revenue": 261175220.91, "prep_units": 1159462, "wasted_units": 295914, "waste_cost": 26303232.6}, {"region_code": 34, "center_type": "TYPE_B", "category": "Seafood", "perishability_tier": "Critical", "orders": 173769, "revenue": 96540733.91, "prep_units": 205495, "wasted_units": 77181, "waste_cost": 20851026.8}, {"region_code": 34, "center_type": "TYPE_B", "category": "Starters", "perishability_tier": "High", "orders": 519344, "revenue": 140532813.48, "prep_units": 597090, "wasted_units": 91513, "waste_cost": 8114685.35}, {"region_code": 34, "center_type": "TYPE_C", "category": "Beverages", "perishability_tier": "Low", "orders": 1506044, "revenue": 285572775.24, "prep_units": 1759753, "wasted_units": 67187, "waste_cost": 3239768.48}, {"region_code": 34, "center_type": "TYPE_C", "category": "Biryani", "perishability_tier": "High", "orders": 17897, "revenue": 8150695.36, "prep_units": 20731, "wasted_units": 3987, "waste_cost": 617231.88}, {"region_code": 34, "center_type": "TYPE_C", "category": "Desert", "perishability_tier": "Medium", "orders": 142232, "revenue": 60689444.63, "prep_units": 164829, "wasted_units": 30535, "waste_cost": 4128763.3}, {"region_code": 34, "center_type": "TYPE_C", "category": "Fish", "perishability_tier": "Critical", "orders": 6392, "revenue": 3613117.13, "prep_units": 7211, "wasted_units": 1945, "waste_cost": 439714.8}, {"region_code": 34, "center_type": "TYPE_C", "category": "Other Snacks", "perishability_tier": "Medium", "orders": 63502, "revenue": 15936563.69, "prep_units": 74310, "wasted_units": 10793, "waste_cost": 793444.63}, {"region_code": 34, "center_type": "TYPE_C", "category": "Pasta", "perishability_tier": "Medium", "orders": 81068, "revenue": 31312408.84, "prep_units": 96268, "wasted_units": 22495, "waste_cost": 2810637.98}, {"region_code": 34, "center_type": "TYPE_C", "category": "Pizza", "perishability_tier": "High", "orders": 425540, "revenue": 229030170.07, "prep_units": 512541, "wasted_units": 133205, "waste_cost": 25015067.65}, {"region_code": 34, "center_type": "TYPE_C", "category": "Rice Bowl", "perishability_tier": "High", "orders": 979445, "revenue": 269437074.32, "prep_units": 1129306, "wasted_units": 247292, "waste_cost": 24197956.43}, {"region_code": 34, "center_type": "TYPE_C", "category": "Salad", "perishability_tier": "Critical", "orders": 933807, "revenue": 261485313.29, "prep_units": 1055106, "wasted_units": 243840, "waste_cost": 22478538.95}, {"region_code": 34, "center_type": "TYPE_C", "category": "Sandwich", "perishability_tier": "Critical", "orders": 1261982, "revenue": 325082096.0, "prep_units": 1492676, "wasted_units": 455036, "waste_cost": 40369920.42}, {"region_code": 34, "center_type": "TYPE_C", "category": "Seafood", "perishability_tier": "Critical", "orders": 64046, "revenue": 34727519.78, "prep_units": 76493, "wasted_units": 30500, "waste_cost": 8209163.39}, {"region_code": 34, "center_type": "TYPE_C", "category": "Starters", "perishability_tier": "High", "orders": 93681, "revenue": 24856734.97, "prep_units": 108946, "wasted_units": 27270, "waste_cost": 2412941.22}, {"region_code": 35, "center_type": "TYPE_A", "category": "Beverages", "perishability_tier": "Low", "orders": 238242, "revenue": 45066836.44, "prep_units": 276045, "wasted_units": 10189, "waste_cost": 485024.95}, {"region_code": 35, "center_type": "TYPE_A", "category": "Biryani", "perishability_tier": "High", "orders": 3256, "revenue": 1499168.63, "prep_units": 3774, "wasted_units": 780, "waste_cost": 122137.36}, {"region_code": 35, "center_type": "TYPE_A", "category": "Desert", "perishability_tier": "Medium", "orders": 10234, "revenue": 4442175.57, "prep_units": 12013, "wasted_units": 2103, "waste_cost": 296193.78}, {"region_code": 35, "center_type": "TYPE_A", "category": "Fish", "perishability_tier": "Critical", "orders": 6414, "revenue": 3602191.83, "prep_units": 7212, "wasted_units": 1962, "waste_cost": 443355.4}, {"region_code": 35, "center_type": "TYPE_A", "category": "Other Snacks", "perishability_tier": "Medium", "orders": 7375, "revenue": 1766071.13, "prep_units": 9004, "wasted_units": 1386, "waste_cost": 97954.98}, {"region_code": 35, "center_type": "TYPE_A", "category": "Pasta", "perishability_tier": "Medium", "orders": 8734, "revenue": 3329304.73, "prep_units": 10402, "wasted_units": 2409, "waste_cost": 289980.65}, {"region_code": 35, "center_type": "TYPE_A", "category": "Pizza", "perishability_tier": "High", "orders": 67452, "revenue": 36852028.31, "prep_units": 80509, "wasted_units": 19719, "waste_cost": 3704772.5}, {"region_code": 35, "center_type": "TYPE_A", "category": "Rice Bowl", "perishability_tier": "High", "orders": 117132, "revenue": 32401077.33, "prep_units": 137521, "wasted_units": 32484, "waste_cost": 3200879.45}, {"region_code": 35, "center_type": "TYPE_A", "category": "Salad", "perishability_tier": "Critical", "orders": 79897, "revenue": 22439782.79, "prep_units": 91461, "wasted_units": 21704, "waste_cost": 2018647.6}, {"region_code": 35, "center_type": "TYPE_A", "category": "Sandwich", "perishability_tier": "Critical", "orders": 100351, "revenue": 26694185.0, "prep_units": 118267, "wasted_units": 32763, "waste_cost": 2938702.05}, {"region_code": 35, "center_type": "TYPE_A", "category": "Seafood", "perishability_tier": "Critical", "orders": 16022, "revenue": 8824339.29, "prep_units": 19013, "wasted_units": 7499, "waste_cost": 2020436.32}, {"region_code": 35, "center_type": "TYPE_A", "category": "Starters", "perishability_tier": "High", "orders": 35935, "revenue": 9723083.63, "prep_units": 40972, "wasted_units": 8920, "waste_cost": 793182.13}, {"region_code": 56, "center_type": "TYPE_A", "category": "Beverages", "perishability_tier": "Low", "orders": 12747525, "revenue": 2321109969.63, "prep_units": 15229843, "wasted_units": 508992, "waste_cost": 25702182.7}, {"region_code": 56, "center_type": "TYPE_A", "category": "Biryani", "perishability_tier": "High", "orders": 162508, "revenue": 71443793.82, "prep_units": 188597, "wasted_units": 41846, "waste_cost": 6285454.2}, {"region_code": 56, "center_type": "TYPE_A", "category": "Desert", "perishability_tier": "Medium", "orders": 442526, "revenue": 186771274.5, "prep_units": 515868, "wasted_units": 86642, "waste_cost": 11004538.23}, {"region_code": 56, "center_type": "TYPE_A", "category": "Extras", "perishability_tier": "Low", "orders": 2216695, "revenue": 377243663.4, "prep_units": 2502504, "wasted_units": 139284, "waste_cost": 6974651.85}, {"region_code": 56, "center_type": "TYPE_A", "category": "Fish", "perishability_tier": "Critical", "orders": 202802, "revenue": 113488254.85, "prep_units": 228826, "wasted_units": 61192, "waste_cost": 13776523.38}, {"region_code": 56, "center_type": "TYPE_A", "category": "Other Snacks", "perishability_tier": "Medium", "orders": 1471140, "revenue": 374509858.36, "prep_units": 1751190, "wasted_units": 216643, "waste_cost": 16328400.93}, {"region_code": 56, "center_type": "TYPE_A", "category": "Pasta", "perishability_tier": "Medium", "orders": 436603, "revenue": 165663002.16, "prep_units": 519829, "wasted_units": 121316, "waste_cost": 14681252.36}, {"region_code": 56, "center_type": "TYPE_A", "category": "Pizza", "perishability_tier": "High", "orders": 1906382, "revenue": 1017409563.1, "prep_units": 2314086, "wasted_units": 708683, "waste_cost": 141253282.23}, {"region_code": 56, "center_type": "TYPE_A", "category": "Rice Bowl", "perishability_tier": "High", "orders": 5790959, "revenue": 1629287433.5, "prep_units": 6727972, "wasted_units": 1606822, "waste_cost": 167958921.37}, {"region_code": 56, "center_type": "TYPE_A", "category": "Salad", "perishability_tier": "Critical", "orders": 2603204, "revenue": 699980808.81, "prep_units": 2955460, "wasted_units": 787849, "waste_cost": 74169538.32}, {"region_code": 56, "center_type": "TYPE_A", "category": "Sandwich", "perishability_tier": "Critical", "orders": 4585741, "revenue": 1205467431.53, "prep_units": 5378322, "wasted_units": 1747587, "waste_cost": 167291383.9}, {"region_code": 56, "center_type": "TYPE_A", "category": "Seafood", "perishability_tier": "Critical", "orders": 799510, "revenue": 418387818.75, "prep_units": 932607, "wasted_units": 418121, "waste_cost": 108844388.58}, {"region_code": 56, "center_type": "TYPE_A", "category": "Soup", "perishability_tier": "High", "orders": 416889, "revenue": 90984889.97, "prep_units": 466310, "wasted_units": 80934, "waste_cost": 4831192.74}, {"region_code": 56, "center_type": "TYPE_A", "category": "Starters", "perishability_tier": "High", "orders": 1060660, "revenue": 288045883.54, "prep_units": 1247042, "wasted_units": 264206, "waste_cost": 24459034.81}, {"region_code": 56, "center_type": "TYPE_B", "category": "Beverages", "perishability_tier": "Low", "orders": 6008854, "revenue": 1063317109.33, "prep_units": 7124572, "wasted_units": 221360, "waste_cost": 10621389.95}, {"region_code": 56, "center_type": "TYPE_B", "category": "Biryani", "perishability_tier": "High", "orders": 122306, "revenue": 53720950.66, "prep_units": 140470, "wasted_units": 29201, "waste_cost": 4388665.12}, {"region_code": 56, "center_type": "TYPE_B", "category": "Desert", "perishability_tier": "Medium", "orders": 301289, "revenue": 127294841.64, "prep_units": 351346, "wasted_units": 52048, "waste_cost": 6589120.42}, {"region_code": 56, "center_type": "TYPE_B", "category": "Extras", "perishability_tier": "Low", "orders": 1201365, "revenue": 204836530.06, "prep_units": 1359345, "wasted_units": 71419, "waste_cost": 3452892.19}, {"region_code": 56, "center_type": "TYPE_B", "category": "Fish", "perishability_tier": "Critical", "orders": 206150, "revenue": 115778052.81, "prep_units": 230590, "wasted_units": 51249, "waste_cost": 11483194.12}, {"region_code": 56, "center_type": "TYPE_B", "category": "Other Snacks", "perishability_tier": "Medium", "orders": 1049139, "revenue": 268624742.75, "prep_units": 1256465, "wasted_units": 140669, "waste_cost": 10583022.43}, {"region_code": 56, "center_type": "TYPE_B", "category": "Pasta", "perishability_tier": "Medium", "orders": 298362, "revenue": 113962300.76, "prep_units": 361621, "wasted_units": 79729, "waste_cost": 9646143.58}, {"region_code": 56, "center_type": "TYPE_B", "category": "Pizza", "perishability_tier": "High", "orders": 880899, "revenue": 476561213.55, "prep_units": 1063200, "wasted_units": 296459, "waste_cost": 59138271.51}, {"region_code": 56, "center_type": "TYPE_B", "category": "Rice Bowl", "perishability_tier": "High", "orders": 3093250, "revenue": 889583866.4, "prep_units": 3581254, "wasted_units": 740655, "waste_cost": 76870540.37}, {"region_code": 56, "center_type": "TYPE_B", "category": "Salad", "perishability_tier": "Critical", "orders": 1209063, "revenue": 339230385.39, "prep_units": 1373122, "wasted_units": 311523, "waste_cost": 30008841.52}, {"region_code": 56, "center_type": "TYPE_B", "category": "Sandwich", "perishability_tier": "Critical", "orders": 2066102, "revenue": 562530788.47, "prep_units": 2410421, "wasted_units": 673581, "waste_cost": 64564965.7}, {"region_code": 56, "center_type": "TYPE_B", "category": "Seafood", "perishability_tier": "Critical", "orders": 464364, "revenue": 247901019.58, "prep_units": 540472, "wasted_units": 222092, "waste_cost": 57932686.61}, {"region_code": 56, "center_type": "TYPE_B", "category": "Soup", "perishability_tier": "High", "orders": 249742, "revenue": 54653295.21, "prep_units": 288078, "wasted_units": 49368, "waste_cost": 2957904.89}, {"region_code": 56, "center_type": "TYPE_B", "category": "Starters", "perishability_tier": "High", "orders": 743298, "revenue": 204395236.46, "prep_units": 866819, "wasted_units": 151775, "waste_cost": 14077559.38}, {"region_code": 56, "center_type": "TYPE_C", "category": "Beverages", "perishability_tier": "Low", "orders": 2725560, "revenue": 550864975.62, "prep_units": 3243899, "wasted_units": 123572, "waste_cost": 7240032.29}, {"region_code": 56, "center_type": "TYPE_C", "category": "Biryani", "perishability_tier": "High", "orders": 19575, "revenue": 8617298.34, "prep_units": 22612, "wasted_units": 4517, "waste_cost": 680642.34}, {"region_code": 56, "center_type": "TYPE_C", "category": "Desert", "perishability_tier": "Medium", "orders": 77820, "revenue": 32587594.47, "prep_units": 90156, "wasted_units": 15362, "waste_cost": 1929679.09}, {"region_code": 56, "center_type": "TYPE_C", "category": "Extras", "perishability_tier": "Low", "orders": 296553, "revenue": 50555696.0, "prep_units": 338687, "wasted_units": 24570, "waste_cost": 1402561.74}, {"region_code": 56, "center_type": "TYPE_C", "category": "Fish", "perishability_tier": "Critical", "orders": 14437, "revenue": 8068534.45, "prep_units": 16387, "wasted_units": 4940, "waste_cost": 1118898.87}, {"region_code": 56, "center_type": "TYPE_C", "category": "Other Snacks", "perishability_tier": "Medium", "orders": 135955, "revenue": 33667328.21, "prep_units": 159419, "wasted_units": 23389, "waste_cost": 1715900.03}, {"region_code": 56, "center_type": "TYPE_C", "category": "Pasta", "perishability_tier": "Medium", "orders": 60177, "revenue": 22955380.81, "prep_units": 70887, "wasted_units": 15840, "waste_cost": 1924530.31}, {"region_code": 56, "center_type": "TYPE_C", "category": "Pizza", "perishability_tier": "High", "orders": 601657, "revenue": 325894809.19, "prep_units": 727158, "wasted_units": 220892, "waste_cost": 44238119.54}, {"region_code": 56, "center_type": "TYPE_C", "category": "Rice Bowl", "perishability_tier": "High", "orders": 1240396, "revenue": 372919715.98, "prep_units": 1439964, "wasted_units": 341839, "waste_cost": 36236462.93}, {"region_code": 56, "center_type": "TYPE_C", "category": "Salad", "perishability_tier": "Critical", "orders": 964624, "revenue": 257292589.94, "prep_units": 1100544, "wasted_units": 310508, "waste_cost": 28620420.87}, {"region_code": 56, "center_type": "TYPE_C", "category": "Sandwich", "perishability_tier": "Critical", "orders": 1346276, "revenue": 355544070.12, "prep_units": 1577881, "wasted_units": 532206, "waste_cost": 50461780.19}, {"region_code": 56, "center_type": "TYPE_C", "category": "Seafood", "perishability_tier": "Critical", "orders": 136085, "revenue": 70282729.61, "prep_units": 158700, "wasted_units": 73364, "waste_cost": 18978766.46}, {"region_code": 56, "center_type": "TYPE_C", "category": "Soup", "perishability_tier": "High", "orders": 60664, "revenue": 12999523.0, "prep_units": 67552, "wasted_units": 12970, "waste_cost": 762211.74}, {"region_code": 56, "center_type": "TYPE_C", "category": "Starters", "perishability_tier": "High", "orders": 103085, "revenue": 27387833.23, "prep_units": 123215, "wasted_units": 34596, "waste_cost": 3200452.91}, {"region_code": 71, "center_type": "TYPE_A", "category": "Beverages", "perishability_tier": "Low", "orders": 875923, "revenue": 170180666.02, "prep_units": 1051409, "wasted_units": 37976, "waste_cost": 2104609.9}, {"region_code": 71, "center_type": "TYPE_A", "category": "Biryani", "perishability_tier": "High", "orders": 7476, "revenue": 3269370.63, "prep_units": 8654, "wasted_units": 2020, "waste_cost": 303380.47}, {"region_code": 71, "center_type": "TYPE_A", "category": "Desert", "perishability_tier": "Medium", "orders": 22187, "revenue": 9336958.66, "prep_units": 26270, "wasted_units": 4798, "waste_cost": 611672.63}, {"region_code": 71, "center_type": "TYPE_A", "category": "Extras", "perishability_tier": "Low", "orders": 7964, "revenue": 1411954.63, "prep_units": 8220, "wasted_units": 499, "waste_cost": 32287.84}, {"region_code": 71, "center_type": "TYPE_A", "category": "Fish", "perishability_tier": "Critical", "orders": 11112, "revenue": 6261948.55, "prep_units": 12279, "wasted_units": 3030, "waste_cost": 681115.43}, {"region_code": 71, "center_type": "TYPE_A", "category": "Other Snacks", "perishability_tier": "Medium", "orders": 71639, "revenue": 18614510.39, "prep_units": 88343, "wasted_units": 11335, "waste_cost": 862138.72}, {"region_code": 71, "center_type": "TYPE_A", "category": "Pasta", "perishability_tier": "Medium", "orders": 18347, "revenue": 7049128.24, "prep_units": 21496, "wasted_units": 4812, "waste_cost": 589236.46}, {"region_code": 71, "center_type": "TYPE_A", "category": "Pizza", "perishability_tier": "High", "orders": 142108, "revenue": 72388754.91, "prep_units": 169613, "wasted_units": 63905, "waste_cost": 12730873.13}, {"region_code": 71, "center_type": "TYPE_A", "category": "Rice Bowl", "perishability_tier": "High", "orders": 377526, "revenue": 102412501.05, "prep_units": 437546, "wasted_units": 130240, "waste_cost": 13590402.81}, {"region_code": 71, "center_type": "TYPE_A", "category": "Salad", "perishability_tier": "Critical", "orders": 161377, "revenue": 41781594.04, "prep_units": 182216, "wasted_units": 55854, "waste_cost": 5190030.31}, {"region_code": 71, "center_type": "TYPE_A", "category": "Sandwich", "perishability_tier": "Critical", "orders": 293825, "revenue": 74750260.3, "prep_units": 344520, "wasted_units": 128330, "waste_cost": 12174093.81}, {"region_code": 71, "center_type": "TYPE_A", "category": "Seafood", "perishability_tier": "Critical", "orders": 49603, "revenue": 24919297.19, "prep_units": 57266, "wasted_units": 29972, "waste_cost": 7799612.78}, {"region_code": 71, "center_type": "TYPE_A", "category": "Soup", "perishability_tier": "High", "orders": 23925, "revenue": 5203022.51, "prep_units": 26900, "wasted_units": 5192, "waste_cost": 309179.86}, {"region_code": 71, "center_type": "TYPE_A", "category": "Starters", "perishability_tier": "High", "orders": 40270, "revenue": 10753963.31, "prep_units": 47667, "wasted_units": 12511, "waste_cost": 1157950.7}, {"region_code": 77, "center_type": "TYPE_A", "category": "Beverages", "perishability_tier": "Low", "orders": 4409644, "revenue": 775668741.53, "prep_units": 5208520, "wasted_units": 178303, "waste_cost": 7858226.93}, {"region_code": 77, "center_type": "TYPE_A", "category": "Biryani", "perishability_tier": "High", "orders": 77118, "revenue": 35054874.9, "prep_units": 88734, "wasted_units": 19695, "waste_cost": 3018585.78}, {"region_code": 77, "center_type": "TYPE_A", "category": "Desert", "perishability_tier": "Medium", "orders": 188104, "revenue": 78505392.41, "prep_units": 221641, "wasted_units": 42504, "waste_cost": 5641162.2}, {"region_code": 77, "center_type": "TYPE_A", "category": "Fish", "perishability_tier": "Critical", "orders": 86203, "revenue": 47501312.94, "prep_units": 97821, "wasted_units": 28950, "waste_cost": 6584000.33}, {"region_code": 77, "center_type": "TYPE_A", "category": "Other Snacks", "perishability_tier": "Medium", "orders": 556028, "revenue": 140036607.78, "prep_units": 663288, "wasted_units": 85128, "waste_cost": 6297703.84}, {"region_code": 77, "center_type": "TYPE_A", "category": "Pasta", "perishability_tier": "Medium", "orders": 169927, "revenue": 65199071.43, "prep_units": 203090, "wasted_units": 47629, "waste_cost": 5836388.06}, {"region_code": 77, "center_type": "TYPE_A", "category": "Pizza", "perishability_tier": "High", "orders": 754290, "revenue": 401088252.23, "prep_units": 912933, "wasted_units": 248450, "waste_cost": 46917621.46}, {"region_code": 77, "center_type": "TYPE_A", "category": "Rice Bowl", "perishability_tier": "High", "orders": 2290167, "revenue": 634647451.08, "prep_units": 2654428, "wasted_units": 603182, "waste_cost": 60596383.98}, {"region_code": 77, "center_type": "TYPE_A", "category": "Salad", "perishability_tier": "Critical", "orders": 1305179, "revenue": 372286993.54, "prep_units": 1473833, "wasted_units": 336629, "waste_cost": 31728023.33}, {"region_code": 77, "center_type": "TYPE_A", "category": "Sandwich", "perishability_tier": "Critical", "orders": 1838352, "revenue": 489047181.68, "prep_units": 2165556, "wasted_units": 721951, "waste_cost": 69231408.26}, {"region_code": 77, "center_type": "TYPE_A", "category": "Seafood", "perishability_tier": "Critical", "orders": 323644, "revenue": 174056387.98, "prep_units": 383391, "wasted_units": 162781, "waste_cost": 44000209.35}, {"region_code": 77, "center_type": "TYPE_A", "category": "Starters", "perishability_tier": "High", "orders": 689883, "revenue": 185590098.75, "prep_units": 797383, "wasted_units": 144659, "waste_cost": 12884708.36}, {"region_code": 77, "center_type": "TYPE_B", "category": "Beverages", "perishability_tier": "Low", "orders": 1062586, "revenue": 177346015.45, "prep_units": 1237206, "wasted_units": 42074, "waste_cost": 1812069.63}, {"region_code": 77, "center_type": "TYPE_B", "category": "Biryani", "perishability_tier": "High", "orders": 35090, "revenue": 15893528.01, "prep_units": 39890, "wasted_units": 9028, "waste_cost": 1380264.88}, {"region_code": 77, "center_type": "TYPE_B", "category": "Desert", "perishability_tier": "Medium", "orders": 89044, "revenue": 37257534.39, "prep_units": 104609, "wasted_units": 17969, "waste_cost": 2389022.01}, {"region_code": 77, "center_type": "TYPE_B", "category": "Fish", "perishability_tier": "Critical", "orders": 48024, "revenue": 26763257.19, "prep_units": 54341, "wasted_units": 14623, "waste_cost": 3317305.53}, {"region_code": 77, "center_type": "TYPE_B", "category": "Other Snacks", "perishability_tier": "Medium", "orders": 210875, "revenue": 53226593.09, "prep_units": 245473, "wasted_units": 26769, "waste_cost": 1972023.25}, {"region_code": 77, "center_type": "TYPE_B", "category": "Pasta", "perishability_tier": "Medium", "orders": 80105, "revenue": 30647884.91, "prep_units": 94985, "wasted_units": 21046, "waste_cost": 2563192.18}, {"region_code": 77, "center_type": "TYPE_B", "category": "Pizza", "perishability_tier": "High", "orders": 225185, "revenue": 120528260.82, "prep_units": 269776, "wasted_units": 66455, "waste_cost": 12567115.17}, {"region_code": 77, "center_type": "TYPE_B", "category": "Rice Bowl", "perishability_tier": "High", "orders": 770175, "revenue": 221405730.61, "prep_units": 889968, "wasted_units": 158340, "waste_cost": 16020087.42}, {"region_code": 77, "center_type": "TYPE_B", "category": "Salad", "perishability_tier": "Critical", "orders": 352656, "revenue": 103393670.95, "prep_units": 400664, "wasted_units": 79771, "waste_cost": 7692140.16}, {"region_code": 77, "center_type": "TYPE_B", "category": "Sandwich", "perishability_tier": "Critical", "orders": 505943, "revenue": 141034777.66, "prep_units": 588895, "wasted_units": 153223, "waste_cost": 14794622.0}, {"region_code": 77, "center_type": "TYPE_B", "category": "Seafood", "perishability_tier": "Critical", "orders": 106568, "revenue": 59501098.53, "prep_units": 125381, "wasted_units": 45686, "waste_cost": 12320948.62}, {"region_code": 77, "center_type": "TYPE_B", "category": "Starters", "perishability_tier": "High", "orders": 351882, "revenue": 95147454.96, "prep_units": 407785, "wasted_units": 63937, "waste_cost": 5685814.0}, {"region_code": 77, "center_type": "TYPE_C", "category": "Beverages", "perishability_tier": "Low", "orders": 1273916, "revenue": 247001122.97, "prep_units": 1487554, "wasted_units": 54614, "waste_cost": 2689119.93}, {"region_code": 77, "center_type": "TYPE_C", "category": "Biryani", "perishability_tier": "High", "orders": 10775, "revenue": 4913531.57, "prep_units": 12462, "wasted_units": 2386, "waste_cost": 371118.91}, {"region_code": 77, "center_type": "TYPE_C", "category": "Desert", "perishability_tier": "Medium", "orders": 76739, "revenue": 32232483.61, "prep_units": 88487, "wasted_units": 16963, "waste_cost": 2251471.22}, {"region_code": 77, "center_type": "TYPE_C", "category": "Fish", "perishability_tier": "Critical", "orders": 5272, "revenue": 2974380.76, "prep_units": 5923, "wasted_units": 1667, "waste_cost": 378106.33}, {"region_code": 77, "center_type": "TYPE_C", "category": "Other Snacks", "perishability_tier": "Medium", "orders": 47272, "revenue": 11788488.48, "prep_units": 55279, "wasted_units": 7986, "waste_cost": 585942.97}, {"region_code": 77, "center_type": "TYPE_C", "category": "Pasta", "perishability_tier": "Medium", "orders": 49702, "revenue": 18950513.59, "prep_units": 58105, "wasted_units": 13383, "waste_cost": 1650378.33}, {"region_code": 77, "center_type": "TYPE_C", "category": "Pizza", "perishability_tier": "High", "orders": 278372, "revenue": 147443060.92, "prep_units": 335613, "wasted_units": 93262, "waste_cost": 17595783.58}, {"region_code": 77, "center_type": "TYPE_C", "category": "Rice Bowl", "perishability_tier": "High", "orders": 748368, "revenue": 209238973.2, "prep_units": 875648, "wasted_units": 210714, "waste_cost": 21164711.53}, {"region_code": 77, "center_type": "TYPE_C", "category": "Salad", "perishability_tier": "Critical", "orders": 619562, "revenue": 173457286.33, "prep_units": 701138, "wasted_units": 166196, "waste_cost": 15374612.96}, {"region_code": 77, "center_type": "TYPE_C", "category": "Sandwich", "perishability_tier": "Critical", "orders": 771049, "revenue": 199254990.81, "prep_units": 912036, "wasted_units": 340834, "waste_cost": 32441855.94}, {"region_code": 77, "center_type": "TYPE_C", "category": "Seafood", "perishability_tier": "Critical", "orders": 49785, "revenue": 26215580.84, "prep_units": 58975, "wasted_units": 24970, "waste_cost": 6690483.24}, {"region_code": 77, "center_type": "TYPE_C", "category": "Starters", "perishability_tier": "High", "orders": 72169, "revenue": 19411032.82, "prep_units": 83568, "wasted_units": 19831, "waste_cost": 1768067.11}, {"region_code": 85, "center_type": "TYPE_A", "category": "Beverages", "perishability_tier": "Low", "orders": 1376361, "revenue": 249282586.73, "prep_units": 1689981, "wasted_units": 60288, "waste_cost": 2932605.89}, {"region_code": 85, "center_type": "TYPE_A", "category": "Biryani", "perishability_tier": "High", "orders": 17402, "revenue": 7716178.16, "prep_units": 20001, "wasted_units": 4496, "waste_cost": 681512.0}, {"region_code": 85, "center_type": "TYPE_A", "category": "Desert", "perishability_tier": "Medium", "orders": 54371, "revenue": 23368141.25, "prep_units": 64062, "wasted_units": 9883, "waste_cost": 1261640.12}, {"region_code": 85, "center_type": "TYPE_A", "category": "Extras", "perishability_tier": "Low", "orders": 116870, "revenue": 19971767.07, "prep_units": 133092, "wasted_units": 9770, "waste_cost": 543911.46}, {"region_code": 85, "center_type": "TYPE_A", "category": "Fish", "perishability_tier": "Critical", "orders": 15112, "revenue": 8480707.45, "prep_units": 16980, "wasted_units": 4402, "waste_cost": 988814.39}, {"region_code": 85, "center_type": "TYPE_A", "category": "Other Snacks", "perishability_tier": "Medium", "orders": 137553, "revenue": 35269761.37, "prep_units": 163100, "wasted_units": 19367, "waste_cost": 1458327.03}, {"region_code": 85, "center_type": "TYPE_A", "category": "Pasta", "perishability_tier": "Medium", "orders": 38908, "revenue": 15398002.08, "prep_units": 46188, "wasted_units": 10251, "waste_cost": 1279155.48}, {"region_code": 85, "center_type": "TYPE_A", "category": "Pizza", "perishability_tier": "High", "orders": 213885, "revenue": 114344538.55, "prep_units": 257910, "wasted_units": 78323, "waste_cost": 15665797.85}, {"region_code": 85, "center_type": "TYPE_A", "category": "Rice Bowl", "perishability_tier": "High", "orders": 594399, "revenue": 167093182.06, "prep_units": 687314, "wasted_units": 148961, "waste_cost": 15496996.55}, {"region_code": 85, "center_type": "TYPE_A", "category": "Salad", "perishability_tier": "Critical", "orders": 209725, "revenue": 57476002.14, "prep_units": 237332, "wasted_units": 61334, "waste_cost": 5825321.23}, {"region_code": 85, "center_type": "TYPE_A", "category": "Sandwich", "perishability_tier": "Critical", "orders": 389202, "revenue": 103930749.44, "prep_units": 455220, "wasted_units": 134139, "waste_cost": 12648284.73}, {"region_code": 85, "center_type": "TYPE_A", "category": "Seafood", "perishability_tier": "Critical", "orders": 70737, "revenue": 36846339.59, "prep_units": 81894, "wasted_units": 36265, "waste_cost": 9393504.48}, {"region_code": 85, "center_type": "TYPE_A", "category": "Soup", "perishability_tier": "High", "orders": 129121, "revenue": 28347923.31, "prep_units": 144528, "wasted_units": 21052, "waste_cost": 1261067.84}, {"region_code": 85, "center_type": "TYPE_A", "category": "Starters", "perishability_tier": "High", "orders": 102791, "revenue": 27880649.99, "prep_units": 122134, "wasted_units": 28576, "waste_cost": 2646447.71}, {"region_code": 85, "center_type": "TYPE_B", "category": "Beverages", "perishability_tier": "Low", "orders": 725094, "revenue": 134865860.24, "prep_units": 839553, "wasted_units": 24766, "waste_cost": 1289426.23}, {"region_code": 85, "center_type": "TYPE_B", "category": "Biryani", "perishability_tier": "High", "orders": 14500, "revenue": 6478297.23, "prep_units": 16190, "wasted_units": 3386, "waste_cost": 513337.06}, {"region_code": 85, "center_type": "TYPE_B", "category": "Desert", "perishability_tier": "Medium", "orders": 39815, "revenue": 18015709.17, "prep_units": 44606, "wasted_units": 5014, "waste_cost": 677068.46}, {"region_code": 85, "center_type": "TYPE_B", "category": "Extras", "perishability_tier": "Low", "orders": 49755, "revenue": 8682086.71, "prep_units": 56726, "wasted_units": 3801, "waste_cost": 193928.8}, {"region_code": 85, "center_type": "TYPE_B", "category": "Fish", "perishability_tier": "Critical", "orders": 23300, "revenue": 13185605.68, "prep_units": 25998, "wasted_units": 5973, "waste_cost": 1336409.15}, {"region_code": 85, "center_type": "TYPE_B", "category": "Other Snacks", "perishability_tier": "Medium", "orders": 116162, "revenue": 30059113.47, "prep_units": 136586, "wasted_units": 15095, "waste_cost": 1152892.71}, {"region_code": 85, "center_type": "TYPE_B", "category": "Pasta", "perishability_tier": "Medium", "orders": 25869, "revenue": 11019271.92, "prep_units": 29113, "wasted_units": 5192, "waste_cost": 677816.81}, {"region_code": 85, "center_type": "TYPE_B", "category": "Pizza", "perishability_tier": "High", "orders": 113702, "revenue": 60155875.16, "prep_units": 137069, "wasted_units": 42762, "waste_cost": 8529211.32}, {"region_code": 85, "center_type": "TYPE_B", "category": "Rice Bowl", "perishability_tier": "High", "orders": 343182, "revenue": 100809610.85, "prep_units": 393169, "wasted_units": 69855, "waste_cost": 7231207.17}, {"region_code": 85, "center_type": "TYPE_B", "category": "Salad", "perishability_tier": "Critical", "orders": 173974, "revenue": 49964712.73, "prep_units": 197552, "wasted_units": 41273, "waste_cost": 3986562.14}, {"region_code": 85, "center_type": "TYPE_B", "category": "Sandwich", "perishability_tier": "Critical", "orders": 198528, "revenue": 55489879.81, "prep_units": 232562, "wasted_units": 58140, "waste_cost": 5492821.24}, {"region_code": 85, "center_type": "TYPE_B", "category": "Seafood", "perishability_tier": "Critical", "orders": 46196, "revenue": 24406787.23, "prep_units": 52494, "wasted_units": 23905, "waste_cost": 6288130.69}, {"region_code": 85, "center_type": "TYPE_B", "category": "Soup", "perishability_tier": "High", "orders": 46802, "revenue": 10115148.66, "prep_units": 52326, "wasted_units": 6892, "waste_cost": 402875.21}, {"region_code": 85, "center_type": "TYPE_B", "category": "Starters", "perishability_tier": "High", "orders": 80656, "revenue": 22415612.29, "prep_units": 93228, "wasted_units": 16107, "waste_cost": 1500436.31}, {"region_code": 85, "center_type": "TYPE_C", "category": "Beverages", "perishability_tier": "Low", "orders": 1000788, "revenue": 208963322.2, "prep_units": 1184529, "wasted_units": 44458, "waste_cost": 2738662.29}, {"region_code": 85, "center_type": "TYPE_C", "category": "Biryani", "perishability_tier": "High", "orders": 7216, "revenue": 3221135.75, "prep_units": 8416, "wasted_units": 1809, "waste_cost": 275721.62}, {"region_code": 85, "center_type": "TYPE_C", "category": "Desert", "perishability_tier": "Medium", "orders": 40246, "revenue": 17080683.96, "prep_units": 48005, "wasted_units": 8436, "waste_cost": 1081840.02}, {"region_code": 85, "center_type": "TYPE_C", "category": "Extras", "perishability_tier": "Low", "orders": 52148, "revenue": 8899424.1, "prep_units": 59382, "wasted_units": 4500, "waste_cost": 257246.81}, {"region_code": 85, "center_type": "TYPE_C", "category": "Fish", "perishability_tier": "Critical", "orders": 1522, "revenue": 854997.66, "prep_units": 1755, "wasted_units": 470, "waste_cost": 104560.38}, {"region_code": 85, "center_type": "TYPE_C", "category": "Other Snacks", "perishability_tier": "Medium", "orders": 42889, "revenue": 10630797.08, "prep_units": 51251, "wasted_units": 7821, "waste_cost": 570735.98}, {"region_code": 85, "center_type": "TYPE_C", "category": "Pasta", "perishability_tier": "Medium", "orders": 22191, "revenue": 8826062.78, "prep_units": 26324, "wasted_units": 5986, "waste_cost": 746691.67}, {"region_code": 85, "center_type": "TYPE_C", "category": "Pizza", "perishability_tier": "High", "orders": 313460, "revenue": 170676451.72, "prep_units": 386588, "wasted_units": 119438, "waste_cost": 23791574.48}, {"region_code": 85, "center_type": "TYPE_C", "category": "Rice Bowl", "perishability_tier": "High", "orders": 538900, "revenue": 163844602.19, "prep_units": 630480, "wasted_units": 128252, "waste_cost": 13496807.95}, {"region_code": 85, "center_type": "TYPE_C", "category": "Salad", "perishability_tier": "Critical", "orders": 383515, "revenue": 103613835.7, "prep_units": 440093, "wasted_units": 115166, "waste_cost": 10552324.33}, {"region_code": 85, "center_type": "TYPE_C", "category": "Sandwich", "perishability_tier": "Critical", "orders": 652947, "revenue": 176757761.93, "prep_units": 768919, "wasted_units": 227547, "waste_cost": 21358791.96}, {"region_code": 85, "center_type": "TYPE_C", "category": "Seafood", "perishability_tier": "Critical", "orders": 50187, "revenue": 25561188.66, "prep_units": 57885, "wasted_units": 28120, "waste_cost": 7271983.92}, {"region_code": 85, "center_type": "TYPE_C", "category": "Soup", "perishability_tier": "High", "orders": 69841, "revenue": 15280957.94, "prep_units": 77247, "wasted_units": 13383, "waste_cost": 801361.94}, {"region_code": 85, "center_type": "TYPE_C", "category": "Starters", "perishability_tier": "High", "orders": 45564, "revenue": 12108257.47, "prep_units": 53948, "wasted_units": 15102, "waste_cost": 1394556.53}, {"region_code": 93, "center_type": "TYPE_A", "category": "Beverages", "perishability_tier": "Low", "orders": 589661, "revenue": 86344433.94, "prep_units": 722279, "wasted_units": 29609, "waste_cost": 1052294.29}, {"region_code": 93, "center_type": "TYPE_A", "category": "Biryani", "perishability_tier": "High", "orders": 5764, "revenue": 2604686.62, "prep_units": 6712, "wasted_units": 1545, "waste_cost": 236333.71}, {"region_code": 93, "center_type": "TYPE_A", "category": "Desert", "perishability_tier": "Medium", "orders": 18615, "revenue": 7962986.94, "prep_units": 21660, "wasted_units": 3835, "waste_cost": 532359.64}, {"region_code": 93, "center_type": "TYPE_A", "category": "Fish", "perishability_tier": "Critical", "orders": 19906, "revenue": 11283329.22, "prep_units": 22060, "wasted_units": 5667, "waste_cost": 1286058.38}, {"region_code": 93, "center_type": "TYPE_A", "category": "Other Snacks", "perishability_tier": "Medium", "orders": 23240, "revenue": 5726771.56, "prep_units": 26798, "wasted_units": 3635, "waste_cost": 263477.12}, {"region_code": 93, "center_type": "TYPE_A", "category": "Pasta", "perishability_tier": "Medium", "orders": 22048, "revenue": 8019933.81, "prep_units": 26514, "wasted_units": 5938, "waste_cost": 706972.19}, {"region_code": 93, "center_type": "TYPE_A", "category": "Pizza", "perishability_tier": "High", "orders": 93988, "revenue": 49651712.63, "prep_units": 113310, "wasted_units": 29307, "waste_cost": 5452516.76}, {"region_code": 93, "center_type": "TYPE_A", "category": "Rice Bowl", "perishability_tier": "High", "orders": 217300, "revenue": 55551579.25, "prep_units": 252437, "wasted_units": 58394, "waste_cost": 5273638.12}, {"region_code": 93, "center_type": "TYPE_A", "category": "Salad", "perishability_tier": "Critical", "orders": 92301, "revenue": 25255286.42, "prep_units": 103600, "wasted_units": 26880, "waste_cost": 2452375.2}, {"region_code": 93, "center_type": "TYPE_A", "category": "Sandwich", "perishability_tier": "Critical", "orders": 213456, "revenue": 53332314.01, "prep_units": 250978, "wasted_units": 75576, "waste_cost": 6417863.85}, {"region_code": 93, "center_type": "TYPE_A", "category": "Seafood", "perishability_tier": "Critical", "orders": 27984, "revenue": 15493840.93, "prep_units": 33015, "wasted_units": 13027, "waste_cost": 3537743.63}, {"region_code": 93, "center_type": "TYPE_A", "category": "Starters", "perishability_tier": "High", "orders": 42027, "revenue": 11407696.96, "prep_units": 48274, "wasted_units": 9333, "waste_cost": 827911.1}], "weekly": [{"week": 1, "weekly_orders": 792261, "weekly_waste_cost_inr": 9520703.41}, {"week": 2, "weekly_orders": 787084, "weekly_waste_cost_inr": 17075991.35}, {"week": 3, "weekly_orders": 695262, "weekly_waste_cost_inr": 15270374.63}, {"week": 4, "weekly_orders": 743529, "weekly_waste_cost_inr": 10464510.46}, {"week": 5, "weekly_orders": 1198675, "weekly_waste_cost_inr": 9846100.13}, {"week": 6, "weekly_orders": 947288, "weekly_waste_cost_inr": 8717309.11}, {"week": 7, "weekly_orders": 934803, "weekly_waste_cost_inr": 14711898.32}, {"week": 8, "weekly_orders": 670518, "weekly_waste_cost_inr": 37052269.49}, {"week": 9, "weekly_orders": 723243, "weekly_waste_cost_inr": 29708808.51}, {"week": 10, "weekly_orders": 811825, "weekly_waste_cost_inr": 19449047.84}, {"week": 11, "weekly_orders": 772225, "weekly_waste_cost_inr": 16409718.64}, {"week": 12, "weekly_orders": 690259, "weekly_waste_cost_inr": 21567400.29}, {"week": 13, "weekly_orders": 656102, "weekly_waste_cost_inr": 24225875.84}, {"week": 14, "weekly_orders": 636981, "weekly_waste_cost_inr": 22873817.19}, {"week": 15, "weekly_orders": 651719, "weekly_waste_cost_inr": 15867093.96}, {"week": 16, "weekly_orders": 611515, "weekly_waste_cost_inr": 12054862.39}, {"week": 17, "weekly_orders": 820285, "weekly_waste_cost_inr": 7591428.67}, {"week": 18, "weekly_orders": 932560, "weekly_waste_cost_inr": 8734525.25}, {"week": 19, "weekly_orders": 787196, "weekly_waste_cost_inr": 11280320.87}, {"week": 20, "weekly_orders": 677834, "weekly_waste_cost_inr": 16024123.3}, {"week": 21, "weekly_orders": 707013, "weekly_waste_cost_inr": 15466323.75}, {"week": 22, "weekly_orders": 834111, "weekly_waste_cost_inr": 11968076.81}, {"week": 23, "weekly_orders": 773271, "weekly_waste_cost_inr": 10573964.42}, {"week": 24, "weekly_orders": 647341, "weekly_waste_cost_inr": 15338842.35}, {"week": 25, "weekly_orders": 749583, "weekly_waste_cost_inr": 13671820.6}, {"week": 26, "weekly_orders": 805805, "weekly_waste_cost_inr": 10713926.36}, {"week": 27, "weekly_orders": 740014, "weekly_waste_cost_inr": 13811159.59}, {"week": 28, "weekly_orders": 648863, "weekly_waste_cost_inr": 19755224.92}, {"week": 29, "weekly_orders": 625414, "weekly_waste_cost_inr": 21491440.76}, {"week": 30, "weekly_orders": 915399, "weekly_waste_cost_inr": 15334738.85}, {"week": 31, "weekly_orders": 783214, "weekly_waste_cost_inr": 13253156.9}, {"week": 32, "weekly_orders": 1034202, "weekly_waste_cost_inr": 8595810.44}, {"week": 33, "weekly_orders": 730936, "weekly_waste_cost_inr": 19721808.79}, {"week": 34, "weekly_orders": 693603, "weekly_waste_cost_inr": 23175980.21}, {"week": 35, "weekly_orders": 630458, "weekly_waste_cost_inr": 23665774.94}, {"week": 36, "weekly_orders": 724865, "weekly_waste_cost_inr": 14988551.19}, {"week": 37, "weekly_orders": 877853, "weekly_waste_cost_inr": 9160593.24}, {"week": 38, "weekly_orders": 974566, "weekly_waste_cost_inr": 9897022.99}, {"week": 39, "weekly_orders": 770964, "weekly_waste_cost_inr": 15267801.78}, {"week": 40, "weekly_orders": 807159, "weekly_waste_cost_inr": 19764580.44}, {"week": 41, "weekly_orders": 791493, "weekly_waste_cost_inr": 31884720.29}, {"week": 42, "weekly_orders": 766289, "weekly_waste_cost_inr": 28566701.7}, {"week": 43, "weekly_orders": 693271, "weekly_waste_cost_inr": 21482657.87}, {"week": 44, "weekly_orders": 738583, "weekly_waste_cost_inr": 14409826.45}, {"week": 45, "weekly_orders": 981199, "weekly_waste_cost_inr": 10514670.44}, {"week": 46, "weekly_orders": 862620, "weekly_waste_cost_inr": 15415370.18}, {"week": 47, "weekly_orders": 808269, "weekly_waste_cost_inr": 14428960.44}, {"week": 48, "weekly_orders": 1303457, "weekly_waste_cost_inr": 15841419.38}, {"week": 49, "weekly_orders": 936980, "weekly_waste_cost_inr": 29481999.5}, {"week": 50, "weekly_orders": 890778, "weekly_waste_cost_inr": 27648305.91}, {"week": 51, "weekly_orders": 723036, "weekly_waste_cost_inr": 27465637.4}, {"week": 52, "weekly_orders": 1046811, "weekly_waste_cost_inr": 16373463.41}, {"week": 53, "weekly_orders": 1108236, "weekly_waste_cost_inr": 7494277.09}, {"week": 54, "weekly_orders": 757268, "weekly_waste_cost_inr": 27528168.14}, {"week": 55, "weekly_orders": 875145, "weekly_waste_cost_inr": 22614633.4}, {"week": 56, "weekly_orders": 843250, "weekly_waste_cost_inr": 27486065.0}, {"week": 57, "weekly_orders": 916721, "weekly_waste_cost_inr": 15960485.33}, {"week": 58, "weekly_orders": 834445, "weekly_waste_cost_inr": 16308804.78}, {"week": 59, "weekly_orders": 776781, "weekly_waste_cost_inr": 18048533.29}, {"week": 60, "weekly_orders": 1131459, "weekly_waste_cost_inr": 15664712.18}, {"week": 61, "weekly_orders": 860105, "weekly_waste_cost_inr": 23922136.85}, {"week": 62, "weekly_orders": 380065, "weekly_waste_cost_inr": 40396088.47}, {"week": 63, "weekly_orders": 812075, "weekly_waste_cost_inr": 18199877.62}, {"week": 64, "weekly_orders": 784508, "weekly_waste_cost_inr": 17707964.63}, {"week": 65, "weekly_orders": 844869, "weekly_waste_cost_inr": 22798291.88}, {"week": 66, "weekly_orders": 710083, "weekly_waste_cost_inr": 20129769.43}, {"week": 67, "weekly_orders": 756281, "weekly_waste_cost_inr": 20730730.12}, {"week": 68, "weekly_orders": 1009974, "weekly_waste_cost_inr": 16706648.93}, {"week": 69, "weekly_orders": 1075188, "weekly_waste_cost_inr": 7989919.32}, {"week": 70, "weekly_orders": 1004649, "weekly_waste_cost_inr": 10259927.36}, {"week": 71, "weekly_orders": 1015726, "weekly_waste_cost_inr": 16020603.87}, {"week": 72, "weekly_orders": 732551, "weekly_waste_cost_inr": 37621402.55}, {"week": 73, "weekly_orders": 702678, "weekly_waste_cost_inr": 33119054.69}, {"week": 74, "weekly_orders": 789591, "weekly_waste_cost_inr": 20303197.5}, {"week": 75, "weekly_orders": 970760, "weekly_waste_cost_inr": 9889838.2}, {"week": 76, "weekly_orders": 902928, "weekly_waste_cost_inr": 12101941.2}, {"week": 77, "weekly_orders": 833394, "weekly_waste_cost_inr": 22968133.75}, {"week": 78, "weekly_orders": 862030, "weekly_waste_cost_inr": 19983016.63}, {"week": 79, "weekly_orders": 1004611, "weekly_waste_cost_inr": 15814336.69}, {"week": 80, "weekly_orders": 698063, "weekly_waste_cost_inr": 31680683.54}, {"week": 81, "weekly_orders": 681412, "weekly_waste_cost_inr": 25797147.48}, {"week": 82, "weekly_orders": 859477, "weekly_waste_cost_inr": 20619717.4}, {"week": 83, "weekly_orders": 900091, "weekly_waste_cost_inr": 17980179.29}, {"week": 84, "weekly_orders": 768315, "weekly_waste_cost_inr": 17249777.31}, {"week": 85, "weekly_orders": 860433, "weekly_waste_cost_inr": 16595075.75}, {"week": 86, "weekly_orders": 823515, "weekly_waste_cost_inr": 19938042.91}, {"week": 87, "weekly_orders": 805140, "weekly_waste_cost_inr": 16676499.72}, {"week": 88, "weekly_orders": 745193, "weekly_waste_cost_inr": 18238370.93}, {"week": 89, "weekly_orders": 743489, "weekly_waste_cost_inr": 15841965.06}, {"week": 90, "weekly_orders": 849868, "weekly_waste_cost_inr": 13996501.91}, {"week": 91, "weekly_orders": 834397, "weekly_waste_cost_inr": 11715526.54}, {"week": 92, "weekly_orders": 908145, "weekly_waste_cost_inr": 15084962.84}, {"week": 93, "weekly_orders": 900170, "weekly_waste_cost_inr": 15043350.67}, {"week": 94, "weekly_orders": 825030, "weekly_waste_cost_inr": 23961203.6}, {"week": 95, "weekly_orders": 905841, "weekly_waste_cost_inr": 23727361.04}, {"week": 96, "weekly_orders": 765117, "weekly_waste_cost_inr": 28381115.92}, {"week": 97, "weekly_orders": 609977, "weekly_waste_cost_inr": 29174930.51}, {"week": 98, "weekly_orders": 894021, "weekly_waste_cost_inr": 13678271.39}, {"week": 99, "weekly_orders": 742048, "weekly_waste_cost_inr": 16044698.23}, {"week": 100, "weekly_orders": 1088162, "weekly_waste_cost_inr": 9440011.04}, {"week": 101, "weekly_orders": 999447, "weekly_waste_cost_inr": 11586615.95}, {"week": 102, "weekly_orders": 890983, "weekly_waste_cost_inr": 24996545.38}, {"week": 103, "weekly_orders": 713569, "weekly_waste_cost_inr": 28284252.17}, {"week": 104, "weekly_orders": 774644, "weekly_waste_cost_inr": 24370449.6}, {"week": 105, "weekly_orders": 891479, "weekly_waste_cost_inr": 15943019.86}, {"week": 106, "weekly_orders": 847485, "weekly_waste_cost_inr": 12266480.65}, {"week": 107, "weekly_orders": 783851, "weekly_waste_cost_inr": 15510281.38}, {"week": 108, "weekly_orders": 908764, "weekly_waste_cost_inr": 14910342.82}, {"week": 109, "weekly_orders": 1068318, "weekly_waste_cost_inr": 10965728.1}, {"week": 110, "weekly_orders": 889255, "weekly_waste_cost_inr": 26840214.66}, {"week": 111, "weekly_orders": 892631, "weekly_waste_cost_inr": 27955838.92}, {"week": 112, "weekly_orders": 852107, "weekly_waste_cost_inr": 25327819.21}, {"week": 113, "weekly_orders": 889696, "weekly_waste_cost_inr": 24880937.35}, {"week": 114, "weekly_orders": 813601, "weekly_waste_cost_inr": 24294698.17}, {"week": 115, "weekly_orders": 805469, "weekly_waste_cost_inr": 23311478.2}, {"week": 116, "weekly_orders": 855465, "weekly_waste_cost_inr": 20750770.38}, {"week": 117, "weekly_orders": 809625, "weekly_waste_cost_inr": 27031597.7}, {"week": 118, "weekly_orders": 777707, "weekly_waste_cost_inr": 24039361.38}, {"week": 119, "weekly_orders": 811709, "weekly_waste_cost_inr": 21809966.73}, {"week": 120, "weekly_orders": 753871, "weekly_waste_cost_inr": 18327845.14}, {"week": 121, "weekly_orders": 950500, "weekly_waste_cost_inr": 14151781.54}, {"week": 122, "weekly_orders": 944706, "weekly_waste_cost_inr": 13333441.23}, {"week": 123, "weekly_orders": 889926, "weekly_waste_cost_inr": 14635125.32}, {"week": 124, "weekly_orders": 827257, "weekly_waste_cost_inr": 23989983.39}, {"week": 125, "weekly_orders": 750541, "weekly_waste_cost_inr": 32704396.11}, {"week": 126, "weekly_orders": 810838, "weekly_waste_cost_inr": 25144695.93}, {"week": 127, "weekly_orders": 762737, "weekly_waste_cost_inr": 19826864.45}, {"week": 128, "weekly_orders": 878397, "weekly_waste_cost_inr": 14962347.17}, {"week": 129, "weekly_orders": 843661, "weekly_waste_cost_inr": 14436315.94}, {"week": 130, "weekly_orders": 920019, "weekly_waste_cost_inr": 15646315.81}, {"week": 131, "weekly_orders": 899953, "weekly_waste_cost_inr": 16689100.91}, {"week": 132, "weekly_orders": 939374, "weekly_waste_cost_inr": 24425149.79}, {"week": 133, "weekly_orders": 835583, "weekly_waste_cost_inr": 25387634.75}, {"week": 134, "weekly_orders": 975072, "weekly_waste_cost_inr": 23579566.24}, {"week": 135, "weekly_orders": 777106, "weekly_waste_cost_inr": 26270950.71}, {"week": 136, "weekly_orders": 769623, "weekly_waste_cost_inr": 24792831.25}, {"week": 137, "weekly_orders": 719740, "weekly_waste_cost_inr": 24328744.71}, {"week": 138, "weekly_orders": 667343, "weekly_waste_cost_inr": 22401890.14}, {"week": 139, "weekly_orders": 751935, "weekly_waste_cost_inr": 12822584.37}, {"week": 140, "weekly_orders": 802689, "weekly_waste_cost_inr": 10306090.96}, {"week": 141, "weekly_orders": 776240, "weekly_waste_cost_inr": 12522244.86}, {"week": 142, "weekly_orders": 739661, "weekly_waste_cost_inr": 12057733.98}, {"week": 143, "weekly_orders": 759926, "weekly_waste_cost_inr": 14990702.64}, {"week": 144, "weekly_orders": 801197, "weekly_waste_cost_inr": 14075950.29}, {"week": 145, "weekly_orders": 671926, "weekly_waste_cost_inr": 19657847.87}], "promo": [{"promo_channel": "Emailer + Homepage", "avg_orders_per_week": 816.2, "sim_waste_rate_pct": 4.12, "stockout_rate_pct": 48.39}, {"promo_channel": "Homepage Only", "avg_orders_per_week": 455.9, "sim_waste_rate_pct": 11.39, "stockout_rate_pct": 10.71}, {"promo_channel": "Emailer Only", "avg_orders_per_week": 431.3, "sim_waste_rate_pct": 9.82, "stockout_rate_pct": 36.33}, {"promo_channel": "No Promo", "avg_orders_per_week": 211.4, "sim_waste_rate_pct": 19.25, "stockout_rate_pct": 8.09}], "top_pairs": [{"intervention_priority": 1, "center_id": 43, "center_type": "TYPE_A", "meal_id": 1971, "category": "Sandwich", "perishability_tier": "Critical", "waste_rate_pct": 43.91, "total_waste_cost_inr": 10311649.46}, {"intervention_priority": 2, "center_id": 43, "center_type": "TYPE_A", "meal_id": 2290, "category": "Rice Bowl", "perishability_tier": "High", "waste_rate_pct": 26.06, "total_waste_cost_inr": 8368755.12}, {"intervention_priority": 3, "center_id": 43, "center_type": "TYPE_A", "meal_id": 1754, "category": "Sandwich", "perishability_tier": "Critical", "waste_rate_pct": 31.92, "total_waste_cost_inr": 7552167.7}, {"intervention_priority": 4, "center_id": 13, "center_type": "TYPE_B", "meal_id": 1962, "category": "Pizza", "perishability_tier": "High", "waste_rate_pct": 27.7, "total_waste_cost_inr": 7046807.22}, {"intervention_priority": 5, "center_id": 43, "center_type": "TYPE_A", "meal_id": 1727, "category": "Rice Bowl", "perishability_tier": "High", "waste_rate_pct": 27.94, "total_waste_cost_inr": 6917329.39}, {"intervention_priority": 6, "center_id": 137, "center_type": "TYPE_A", "meal_id": 2290, "category": "Rice Bowl", "perishability_tier": "High", "waste_rate_pct": 25.71, "total_waste_cost_inr": 6761539.28}, {"intervention_priority": 7, "center_id": 89, "center_type": "TYPE_A", "meal_id": 1962, "category": "Pizza", "perishability_tier": "High", "waste_rate_pct": 35.7, "total_waste_cost_inr": 6713101.57}, {"intervention_priority": 8, "center_id": 137, "center_type": "TYPE_A", "meal_id": 1971, "category": "Sandwich", "perishability_tier": "Critical", "waste_rate_pct": 44.96, "total_waste_cost_inr": 6471301.17}, {"intervention_priority": 9, "center_id": 104, "center_type": "TYPE_A", "meal_id": 1971, "category": "Sandwich", "perishability_tier": "Critical", "waste_rate_pct": 48.5, "total_waste_cost_inr": 6379831.92}, {"intervention_priority": 10, "center_id": 86, "center_type": "TYPE_C", "meal_id": 1971, "category": "Sandwich", "perishability_tier": "Critical", "waste_rate_pct": 36.34, "total_waste_cost_inr": 6281946.1}, {"intervention_priority": 11, "center_id": 86, "center_type": "TYPE_C", "meal_id": 1754, "category": "Sandwich", "perishability_tier": "Critical", "waste_rate_pct": 27.73, "total_waste_cost_inr": 6245346.58}, {"intervention_priority": 12, "center_id": 43, "center_type": "TYPE_A", "meal_id": 1962, "category": "Pizza", "perishability_tier": "High", "waste_rate_pct": 27.78, "total_waste_cost_inr": 6214303.51}, {"intervention_priority": 13, "center_id": 13, "center_type": "TYPE_B", "meal_id": 1727, "category": "Rice Bowl", "perishability_tier": "High", "waste_rate_pct": 22.74, "total_waste_cost_inr": 6117452.43}, {"intervention_priority": 14, "center_id": 13, "center_type": "TYPE_B", "meal_id": 2290, "category": "Rice Bowl", "perishability_tier": "High", "waste_rate_pct": 18.23, "total_waste_cost_inr": 6090716.64}, {"intervention_priority": 15, "center_id": 99, "center_type": "TYPE_A", "meal_id": 2290, "category": "Rice Bowl", "perishability_tier": "High", "waste_rate_pct": 34.42, "total_waste_cost_inr": 6068507.85}], "ml_weekly": [{"week": 126, "actual_orders": 810838.0, "ml_pred_orders": 706302.07, "ml_recommended_prep_units": 827869}, {"week": 127, "actual_orders": 762737.0, "ml_pred_orders": 690286.47, "ml_recommended_prep_units": 816692}, {"week": 128, "actual_orders": 878397.0, "ml_pred_orders": 782847.09, "ml_recommended_prep_units": 897527}, {"week": 129, "actual_orders": 843661.0, "ml_pred_orders": 802581.0, "ml_recommended_prep_units": 935039}, {"week": 130, "actual_orders": 920019.0, "ml_pred_orders": 781119.43, "ml_recommended_prep_units": 913244}, {"week": 131, "actual_orders": 899953.0, "ml_pred_orders": 784122.3, "ml_recommended_prep_units": 938109}, {"week": 132, "actual_orders": 939374.0, "ml_pred_orders": 816388.79, "ml_recommended_prep_units": 949944}, {"week": 133, "actual_orders": 835583.0, "ml_pred_orders": 810192.6, "ml_recommended_prep_units": 954547}, {"week": 134, "actual_orders": 975072.0, "ml_pred_orders": 795237.19, "ml_recommended_prep_units": 921721}, {"week": 135, "actual_orders": 777106.0, "ml_pred_orders": 748101.87, "ml_recommended_prep_units": 890535}, {"week": 136, "actual_orders": 769623.0, "ml_pred_orders": 719329.93, "ml_recommended_prep_units": 864515}, {"week": 137, "actual_orders": 719740.0, "ml_pred_orders": 678536.25, "ml_recommended_prep_units": 822045}, {"week": 138, "actual_orders": 667343.0, "ml_pred_orders": 646401.67, "ml_recommended_prep_units": 782271}, {"week": 139, "actual_orders": 751935.0, "ml_pred_orders": 634567.3, "ml_recommended_prep_units": 755772}, {"week": 140, "actual_orders": 802689.0, "ml_pred_orders": 709730.3099999999, "ml_recommended_prep_units": 819831}, {"week": 141, "actual_orders": 776240.0, "ml_pred_orders": 691959.58, "ml_recommended_prep_units": 803282}, {"week": 142, "actual_orders": 739661.0, "ml_pred_orders": 691170.66, "ml_recommended_prep_units": 810953}, {"week": 143, "actual_orders": 759926.0, "ml_pred_orders": 645170.56, "ml_recommended_prep_units": 749324}, {"week": 144, "actual_orders": 801197.0, "ml_pred_orders": 736163.37, "ml_recommended_prep_units": 842126}, {"week": 145, "actual_orders": 671926.0, "ml_pred_orders": 669633.14, "ml_recommended_prep_units": 777190}, {"week": 146, "actual_orders": NaN, "ml_pred_orders": 638052.53, "ml_recommended_prep_units": 751843}, {"week": 147, "actual_orders": NaN, "ml_pred_orders": 756401.95, "ml_recommended_prep_units": 855105}, {"week": 148, "actual_orders": NaN, "ml_pred_orders": 670606.38, "ml_recommended_prep_units": 767198}, {"week": 149, "actual_orders": NaN, "ml_pred_orders": 669298.65, "ml_recommended_prep_units": 741072}, {"week": 150, "actual_orders": NaN, "ml_pred_orders": 788174.82, "ml_recommended_prep_units": 828940}, {"week": 151, "actual_orders": NaN, "ml_pred_orders": 781012.44, "ml_recommended_prep_units": 852933}, {"week": 152, "actual_orders": NaN, "ml_pred_orders": 861696.73, "ml_recommended_prep_units": 917446}, {"week": 153, "actual_orders": NaN, "ml_pred_orders": 795753.52, "ml_recommended_prep_units": 873883}, {"week": 154, "actual_orders": NaN, "ml_pred_orders": 722284.67, "ml_recommended_prep_units": 795656}, {"week": 155, "actual_orders": NaN, "ml_pred_orders": 693791.46, "ml_recommended_prep_units": 769533}], "abc_xyz": [{"abc_xyz_segment": "AX", "pair_count": 348, "avg_waste_rate_pct": 8.59}, {"abc_xyz_segment": "AY", "pair_count": 574, "avg_waste_rate_pct": 22.74}, {"abc_xyz_segment": "AZ", "pair_count": 205, "avg_waste_rate_pct": 34.78}, {"abc_xyz_segment": "BX", "pair_count": 312, "avg_waste_rate_pct": 7.52}, {"abc_xyz_segment": "BY", "pair_count": 465, "avg_waste_rate_pct": 17.19}, {"abc_xyz_segment": "BZ", "pair_count": 130, "avg_waste_rate_pct": 38.27}, {"abc_xyz_segment": "CX", "pair_count": 211, "avg_waste_rate_pct": 13.14}, {"abc_xyz_segment": "CY", "pair_count": 1224, "avg_waste_rate_pct": 17.68}, {"abc_xyz_segment": "CZ", "pair_count": 128, "avg_waste_rate_pct": 29.35}], "ml_kpis": {"best_model": "Random_Forest", "wape_pct": 28.27, "r2": 0.8028, "rmsle": 0.4867, "waste_reduction_pct": 51.67, "cost_savings_inr": 201748586.97, "future_orders": 7377073, "future_prep": 8153609}};
+    const charts = {};
+
+    function fmtINR(v) {
+      if (v >= 1e9) return '₹' + (v / 1e9).toFixed(2) + 'B';
+      if (v >= 1e6) return '₹' + (v / 1e6).toFixed(1) + 'M';
+      if (v >= 1e3) return '₹' + (v / 1e3).toFixed(1) + 'K';
+      return '₹' + v.toFixed(0);
+    }
+    function fmtNum(v) {
+      if (v >= 1e6) return (v / 1e6).toFixed(2) + 'M';
+      if (v >= 1e3) return (v / 1e3).toFixed(1) + 'K';
+      return Number(v).toLocaleString();
+    }
+
+    function initFilters() {
+      const regSel = document.getElementById('regionFilter');
+      const typeSel = document.getElementById('typeFilter');
+      const tierSel = document.getElementById('tierFilter');
+      [...new Set(DATA.cube.map(r => r.region_code))].sort((a,b)=>a-b).forEach(r => {
+        regSel.innerHTML += `<option value="${r}">Region ${r}</option>`;
+      });
+      [...new Set(DATA.cube.map(r => r.center_type))].sort().forEach(t => {
+        typeSel.innerHTML += `<option value="${t}">${t}</option>`;
+      });
+      ['Critical', 'High', 'Medium', 'Low'].forEach(p => {
+        tierSel.innerHTML += `<option value="${p}">${p}</option>`;
+      });
+    }
+
+    function getFilteredCube() {
+      const r = document.getElementById('regionFilter').value;
+      const t = document.getElementById('typeFilter').value;
+      const p = document.getElementById('tierFilter').value;
+      return DATA.cube.filter(row =>
+        (r === 'ALL' || String(row.region_code) === r) &&
+        (t === 'ALL' || row.center_type === t) &&
+        (p === 'ALL' || row.perishability_tier === p)
+      );
+    }
+
+    function renderKPIs(rows) {
+      const orders = rows.reduce((s, r) => s + r.orders, 0);
+      const rev = rows.reduce((s, r) => s + r.revenue, 0);
+      const prep = rows.reduce((s, r) => s + r.prep_units, 0);
+      const wasted = rows.reduce((s, r) => s + r.wasted_units, 0);
+      const wasteCost = rows.reduce((s, r) => s + r.waste_cost, 0);
+      const wasteRate = prep > 0 ? (wasted / prep * 100) : 0;
+
+      document.getElementById('kpi-overview').innerHTML = `
+        <div class="kpi-card"><div class="kpi-label">Fulfilled Orders (Observed)</div><div class="kpi-value">${fmtNum(orders)}</div><div class="kpi-sub">Weeks 1–145 filtered volume</div></div>
+        <div class="kpi-card accent"><div class="kpi-label">Gross Revenue (Observed)</div><div class="kpi-value">${fmtINR(rev)}</div><div class="kpi-sub">Actual checkout revenue</div></div>
+        <div class="kpi-card warn"><div class="kpi-label">Sim. Legacy Waste Rate</div><div class="kpi-value">${wasteRate.toFixed(2)}%</div><div class="kpi-sub">${fmtNum(wasted)} wasted units</div></div>
+        <div class="kpi-card danger"><div class="kpi-label">Sim. Waste Cost Exposure</div><div class="kpi-value">${fmtINR(wasteCost)}</div><div class="kpi-sub">Estimated COGS spoilage</div></div>
+        <div class="kpi-card accent"><div class="kpi-label">ML Holdout Waste Savings</div><div class="kpi-value">${DATA.ml_kpis.waste_reduction_pct}%</div><div class="kpi-sub">${fmtINR(DATA.ml_kpis.cost_savings_inr)} saved (Wks 126–145)</div></div>
+      `;
+
+      document.getElementById('kpi-ml').innerHTML = `
+        <div class="kpi-card accent"><div class="kpi-label">Best ML Model</div><div class="kpi-value">${DATA.ml_kpis.best_model.replace('_',' ')}</div><div class="kpi-sub">WAPE: ${DATA.ml_kpis.wape_pct}% (vs 41.3% Baseline)</div></div>
+        <div class="kpi-card"><div class="kpi-label">Holdout R² / RMSLE</div><div class="kpi-value">${DATA.ml_kpis.r2} / ${DATA.ml_kpis.rmsle}</div><div class="kpi-sub">Out-of-time Weeks 126–145</div></div>
+        <div class="kpi-card accent"><div class="kpi-label">Sim. Waste Reduction</div><div class="kpi-value">-${DATA.ml_kpis.waste_reduction_pct}%</div><div class="kpi-sub">${fmtINR(DATA.ml_kpis.cost_savings_inr)} saved in 20 wks</div></div>
+        <div class="kpi-card warn"><div class="kpi-label">Future 10-Wk Forecast</div><div class="kpi-value">${fmtNum(DATA.ml_kpis.future_orders)}</div><div class="kpi-sub">Prep Rec: ${fmtNum(DATA.ml_kpis.future_prep)} units</div></div>
+      `;
+    }
+
+    function upsertChart(id, config) {
+      if (charts[id]) charts[id].destroy();
+      const ctx = document.getElementById(id).getContext('2d');
+      charts[id] = new Chart(ctx, config);
+    }
+
+    function renderAll() {
+      const rows = getFilteredCube();
+      renderKPIs(rows);
+
+      // Weekly trend (portfolio level)
+      upsertChart('chartWeekly', {
+        type: 'line',
+        data: {
+          labels: DATA.weekly.map(w => 'W' + w.week),
+          datasets: [
+            { label: 'Orders (K)', data: DATA.weekly.map(w => Math.round(w.weekly_orders / 1000)), borderColor: '#0f4c5c', tension: 0.25, yAxisID: 'y' },
+            { label: 'Sim. Waste Cost (₹M)', data: DATA.weekly.map(w => +(w.weekly_waste_cost_inr / 1e6).toFixed(2)), borderColor: '#e36414', backgroundColor: 'rgba(227,100,20,0.12)', fill: true, tension: 0.25, yAxisID: 'y1' }
+          ]
+        },
+        options: {
+          responsive: true, maintainAspectRatio: false,
+          scales: {
+            y: { position: 'left', title: { display: true, text: 'Orders (Thousands)' } },
+            y1: { position: 'right', grid: { drawOnChartArea: false }, title: { display: true, text: 'Waste Cost (₹M)' } }
+          }
+        }
+      });
+
+      // Category waste filtered
+      const catMap = {};
+      rows.forEach(r => {
+        if (!catMap[r.category]) catMap[r.category] = { cost: 0, rev: 0, tier: r.perishability_tier };
+        catMap[r.category].cost += r.waste_cost;
+        catMap[r.category].rev += r.revenue;
+      });
+      const catList = Object.entries(catMap).sort((a,b) => b[1].cost - a[1].cost);
+      upsertChart('chartCatWaste', {
+        type: 'bar',
+        data: {
+          labels: catList.map(c => c[0]),
+          datasets: [{
+            label: 'Sim. Waste Cost (₹M)',
+            data: catList.map(c => +(c[1].cost / 1e6).toFixed(2)),
+            backgroundColor: catList.map(c => c[1].tier === 'Critical' ? '#d62828' : c[1].tier === 'High' ? '#e36414' : c[1].tier === 'Medium' ? '#f4a261' : '#2a9d8f')
+          }]
+        },
+        options: { indexAxis: 'y', responsive: true, maintainAspectRatio: false }
+      });
+
+      // Tier chart
+      const tierMap = {};
+      rows.forEach(r => {
+        if (!tierMap[r.perishability_tier]) tierMap[r.perishability_tier] = { waste: 0, rev: 0 };
+        tierMap[r.perishability_tier].waste += r.waste_cost;
+        tierMap[r.perishability_tier].rev += r.revenue;
+      });
+      const tiers = ['Critical', 'High', 'Medium', 'Low'].filter(t => tierMap[t]);
+      upsertChart('chartTier', {
+        type: 'bar',
+        data: {
+          labels: tiers,
+          datasets: [
+            { label: 'Gross Revenue (₹B)', data: tiers.map(t => +(tierMap[t].rev / 1e9).toFixed(2)), backgroundColor: '#0f4c5c' },
+            { label: 'Sim. Waste Cost (₹B)', data: tiers.map(t => +(tierMap[t].waste / 1e9).toFixed(2)), backgroundColor: '#d62828' }
+          ]
+        },
+        options: { responsive: true, maintainAspectRatio: false }
+      });
+
+      // Top 15 table
+      const topHtml = `<thead><tr><th>#</th><th>Kitchen</th><th>Meal</th><th>Tier</th><th>Waste Rate</th><th>Sim. Waste Cost</th></tr></thead><tbody>` +
+        DATA.top_pairs.map(p => `<tr><td>${p.intervention_priority}</td><td>Kitchen-${p.center_id} (${p.center_type})</td><td>#${p.meal_id} ${p.category}</td><td><span class="pill pill-${p.perishability_tier}">${p.perishability_tier}</span></td><td>${p.waste_rate_pct}%</td><td>${fmtINR(p.total_waste_cost_inr)}</td></tr>`).join('') + `</tbody>`;
+      document.getElementById('tableTopPairs').innerHTML = topHtml;
+
+      // Promo chart
+      upsertChart('chartPromo', {
+        type: 'bar',
+        data: {
+          labels: DATA.promo.map(p => p.promo_channel),
+          datasets: [
+            { label: 'Avg Orders/Wk', data: DATA.promo.map(p => p.avg_orders_per_week), backgroundColor: '#0f4c5c', yAxisID: 'y' },
+            { label: 'Sim. Waste Rate %', data: DATA.promo.map(p => p.sim_waste_rate_pct), type: 'line', borderColor: '#e36414', yAxisID: 'y1' },
+            { label: 'Stockout Risk %', data: DATA.promo.map(p => p.stockout_rate_pct), type: 'line', borderColor: '#d62828', yAxisID: 'y1' }
+          ]
+        },
+        options: {
+          responsive: true, maintainAspectRatio: false,
+          scales: {
+            y: { position: 'left', title: { display: true, text: 'Mean Weekly Orders' } },
+            y1: { position: 'right', grid: { drawOnChartArea: false }, title: { display: true, text: 'Rate (%)' } }
+          }
+        }
+      });
+
+      // Region table (filtered)
+      const regAgg = {};
+      rows.forEach(r => {
+        const k = `Reg ${r.region_code} | ${r.center_type}`;
+        if (!regAgg[k]) regAgg[k] = { orders: 0, rev: 0, prep: 0, wasted: 0, cost: 0 };
+        regAgg[k].orders += r.orders;
+        regAgg[k].rev += r.revenue;
+        regAgg[k].prep += r.prep_units;
+        regAgg[k].wasted += r.wasted_units;
+        regAgg[k].cost += r.waste_cost;
+      });
+      const regRows = Object.entries(regAgg).sort((a,b)=>b[1].cost - a[1].cost);
+      document.getElementById('tableRegions').innerHTML = `<thead><tr><th>Segment</th><th>Orders</th><th>Revenue</th><th>Waste Rate</th><th>Sim. Waste Cost</th></tr></thead><tbody>` +
+        regRows.map(([k, v]) => `<tr><td>${k}</td><td>${fmtNum(v.orders)}</td><td>${fmtINR(v.rev)}</td><td>${(v.wasted/Math.max(v.prep,1)*100).toFixed(2)}%</td><td>${fmtINR(v.cost)}</td></tr>`).join('') + `</tbody>`;
+
+      // ML Forecast Chart
+      upsertChart('chartMLForecast', {
+        type: 'line',
+        data: {
+          labels: DATA.ml_weekly.map(w => 'W' + w.week),
+          datasets: [
+            { label: 'Actual Orders (K)', data: DATA.ml_weekly.map(w => w.actual_orders ? +(w.actual_orders/1000).toFixed(1) : null), borderColor: '#0f172a', tension: 0.2 },
+            { label: 'ML Predicted Orders (K)', data: DATA.ml_weekly.map(w => +(w.ml_pred_orders/1000).toFixed(1)), borderColor: '#2a9d8f', borderDash: [5,3], tension: 0.2 },
+            { label: 'ML Recommended Prep (K)', data: DATA.ml_weekly.map(w => +(w.ml_recommended_prep_units/1000).toFixed(1)), borderColor: '#e36414', tension: 0.2 }
+          ]
+        },
+        options: { responsive: true, maintainAspectRatio: false }
+      });
+
+      // ABC-XYZ Chart
+      upsertChart('chartABCXYZ', {
+        type: 'bar',
+        data: {
+          labels: DATA.abc_xyz.map(a => a.abc_xyz_segment),
+          datasets: [
+            { label: 'Kitchen-Meal Pairs', data: DATA.abc_xyz.map(a => a.pair_count), backgroundColor: '#0f4c5c' },
+            { label: 'Avg Waste Rate %', data: DATA.abc_xyz.map(a => a.avg_waste_rate_pct), backgroundColor: '#e36414' }
+          ]
+        },
+        options: { responsive: true, maintainAspectRatio: false }
+      });
+    }
+
+    function switchTab(tabName, btn) {
+      ['overview', 'waste', 'promo', 'ml'].forEach(t => {
+        document.getElementById('tab-' + t).classList.toggle('hidden', t !== tabName);
+      });
+      document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+    }
+
+    initFilters();
+    renderAll();
+  </script>
+</body>
+</html>

@@ -1,0 +1,2 @@
+total_kitchen_meal_weeks,active_kitchens,active_menu_items,total_orders,total_gross_revenue_inr,est_gross_margin_inr,sim_total_prep_units,sim_total_wasted_units,sim_waste_rate_pct,sim_total_waste_cost_inr,sim_total_stockout_units,sim_stockout_lost_margin_inr
+456548,77,51,119557485,31922771040.11,21291001210.15,140184675,23748111,16.94,2722754998.04,18531780,3016572217.8

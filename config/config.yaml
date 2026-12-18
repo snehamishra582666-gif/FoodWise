@@ -1,0 +1,102 @@
+project:
+  name: "FoodWise – Smart Food Waste & Demand Intelligence System"
+  version: "1.0.0"
+  random_seed: 42
+  anchor_start_date: "2022-01-03"  # Derived calendar mapping: Week 1 starts Monday 2022-01-03
+
+paths:
+  raw_dir: "data/raw"
+  processed_dir: "data/processed"
+  sql_outputs_dir: "data/processed/sql_outputs"
+  exports_dir: "data/exports"
+  figures_dir: "reports/figures"
+  reports_dir: "reports"
+  dashboard_dir: "dashboard"
+  powerbi_dir: "powerbi"
+
+modeling:
+  train_end_week: 125
+  val_start_week: 126
+  val_end_week: 145
+  forecast_start_week: 146
+  forecast_end_week: 155
+
+simulation_assumptions:
+  note: "Simulated/estimated operational metrics calibrated to hospitality benchmarks because raw dataset contains fulfilled orders without kitchen prep or spoilage logs."
+  legacy_safety_buffer_pct: 0.12
+  legacy_promo_overestimate_pct: 0.22
+  ml_service_level_z_default: 1.28  # ~90% cycle service level, adjusted per category perishability
+  holding_cost_pct_of_cogs: 0.08
+  stockout_penalty_multiplier: 1.0  # Lost gross margin per stockout unit
+
+category_profiles:
+  Beverages:
+    shelf_life_days: 14
+    spoilage_rate_of_excess: 0.15
+    cogs_pct: 0.24
+    perishability_tier: "Low"
+  Extras:
+    shelf_life_days: 7
+    spoilage_rate_of_excess: 0.30
+    cogs_pct: 0.26
+    perishability_tier: "Low"
+  Desert:
+    shelf_life_days: 4
+    spoilage_rate_of_excess: 0.55
+    cogs_pct: 0.28
+    perishability_tier: "Medium"
+  Other Snacks:
+    shelf_life_days: 5
+    spoilage_rate_of_excess: 0.45
+    cogs_pct: 0.27
+    perishability_tier: "Medium"
+  Pasta:
+    shelf_life_days: 3
+    spoilage_rate_of_excess: 0.70
+    cogs_pct: 0.29
+    perishability_tier: "Medium"
+  Pizza:
+    shelf_life_days: 2
+    spoilage_rate_of_excess: 0.78
+    cogs_pct: 0.30
+    perishability_tier: "High"
+  Rice Bowl:
+    shelf_life_days: 2
+    spoilage_rate_of_excess: 0.75
+    cogs_pct: 0.31
+    perishability_tier: "High"
+  Biryani:
+    shelf_life_days: 2
+    spoilage_rate_of_excess: 0.76
+    cogs_pct: 0.33
+    perishability_tier: "High"
+  Soup:
+    shelf_life_days: 2
+    spoilage_rate_of_excess: 0.72
+    cogs_pct: 0.26
+    perishability_tier: "High"
+  Starters:
+    shelf_life_days: 2
+    spoilage_rate_of_excess: 0.80
+    cogs_pct: 0.32
+    perishability_tier: "High"
+  Sandwich:
+    shelf_life_days: 1
+    spoilage_rate_of_excess: 0.88
+    cogs_pct: 0.31
+    perishability_tier: "Critical"
+  Salad:
+    shelf_life_days: 1
+    spoilage_rate_of_excess: 0.92
+    cogs_pct: 0.32
+    perishability_tier: "Critical"
+  Fish:
+    shelf_life_days: 1
+    spoilage_rate_of_excess: 0.94
+    cogs_pct: 0.38
+    perishability_tier: "Critical"
+  Seafood:
+    shelf_life_days: 1
+    spoilage_rate_of_excess: 0.95
+    cogs_pct: 0.40
+    perishability_tier: "Critical"

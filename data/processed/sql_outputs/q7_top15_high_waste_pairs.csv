@@ -1,0 +1,16 @@
+center_id,center_type,region_code,meal_id,category,cuisine,perishability_tier,total_orders,total_wasted_units,total_waste_cost_inr,waste_rate_pct,avg_risk_score,intervention_priority
+43,TYPE_A,56,1971,Sandwich,Italian,Critical,204688,107324,10311649.46,43.91,62.2,1
+43,TYPE_A,56,2290,Rice Bowl,Indian,High,308764,92052,8368755.12,26.06,48.1,2
+43,TYPE_A,56,1754,Sandwich,Italian,Critical,228033,85058,7552167.7,31.92,56.4,3
+13,TYPE_B,56,1962,Pizza,Continental,High,104256,35221,7046807.22,27.7,53.6,4
+43,TYPE_A,56,1727,Rice Bowl,Indian,High,152884,49869,6917329.39,27.94,47.8,5
+137,TYPE_A,56,2290,Rice Bowl,Indian,High,245426,73488,6761539.28,25.71,47.6,6
+89,TYPE_A,56,1962,Pizza,Continental,High,72494,33741,6713101.57,35.7,58.4,7
+137,TYPE_A,56,1971,Sandwich,Italian,Critical,124309,67006,6471301.17,44.96,62.6,8
+104,TYPE_A,56,1971,Sandwich,Italian,Critical,111270,65404,6379831.92,48.5,65.0,9
+86,TYPE_C,85,1971,Sandwich,Italian,Critical,150664,66014,6281946.1,36.34,62.8,10
+86,TYPE_C,85,1754,Sandwich,Italian,Critical,210586,68429,6245346.58,27.73,57.2,11
+43,TYPE_A,56,1962,Pizza,Continental,High,93234,31341,6214303.51,27.78,55.1,12
+13,TYPE_B,56,1727,Rice Bowl,Indian,High,169527,44261,6117452.43,22.74,45.4,13
+13,TYPE_B,56,2290,Rice Bowl,Indian,High,319676,67551,6090716.64,18.23,44.3,14
+99,TYPE_A,71,2290,Rice Bowl,Indian,High,162663,64980,6068507.85,34.42,51.6,15

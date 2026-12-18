@@ -1,0 +1,172 @@
+// ============================================================================
+// FoodWise - Smart Food Waste & Demand Intelligence System
+// Complete DAX Measure Library for Power BI Desktop
+// ============================================================================
+
+// --- 01. OBSERVED DEMAND & REVENUE KPIs ---
+
+Total Orders =
+SUM( fact_demand_waste[num_orders] )
+
+Total Gross Revenue (INR) =
+SUM( fact_demand_waste[gross_revenue] )
+
+Est. Gross Margin (INR) =
+SUM( fact_demand_waste[est_gross_margin_amount] )
+
+Gross Margin % =
+DIVIDE( [Est. Gross Margin (INR)], [Total Gross Revenue (INR)], 0 )
+
+Avg Selling Price (INR) =
+DIVIDE( [Total Gross Revenue (INR)], [Total Orders], 0 )
+
+Avg Discount % =
+AVERAGE( fact_demand_waste[discount_pct] )
+
+Promo Orders Share % =
+DIVIDE(
+    CALCULATE( [Total Orders], fact_demand_waste[promo_channel] <> "No Promo" ),
+    [Total Orders],
+    0
+)
+
+
+// --- 02. SIMULATED FOOD WASTE & OVERPRODUCTION KPIs ---
+
+Sim. Legacy Prep Units =
+SUM( fact_demand_waste[sim_legacy_prep_units] )
+
+Sim. Overproduction Units =
+SUM( fact_demand_waste[sim_overproduction_units] )
+
+Sim. Wasted Units =
+SUM( fact_demand_waste[sim_wasted_units] )
+
+Sim. Waste Rate % =
+DIVIDE( [Sim. Wasted Units], [Sim. Legacy Prep Units], 0 )
+
+Sim. Waste Cost (INR) =
+SUM( fact_demand_waste[sim_waste_cost] )
+
+Sim. Stockout Risk Units =
+SUM( fact_demand_waste[sim_stockout_risk_units] )
+
+Sim. Stockout Lost Margin (INR) =
+SUM( fact_demand_waste[sim_stockout_lost_margin] )
+
+Avg Overproduction Risk Score =
+AVERAGE( fact_demand_waste[sim_overproduction_risk_score] )
+
+High Risk Kitchen-Meal Records =
+CALCULATE(
+    COUNTROWS( fact_demand_waste ),
+    fact_demand_waste[sim_overproduction_risk_score] >= 50
+)
+
+
+// --- 03. ML FORECASTING & SAVINGS KPIs ---
+
+ML Predicted Orders =
+SUM( fact_ml_forecasts[ml_pred_orders] )
+
+ML Recommended Prep Units =
+SUM( fact_ml_forecasts[ml_recommended_prep_units] )
+
+Validation Actual Orders =
+CALCULATE(
+    SUM( fact_ml_forecasts[actual_orders] ),
+    fact_ml_forecasts[split_type] = "VALIDATION"
+)
+
+Validation ML Forecast Orders =
+CALCULATE(
+    SUM( fact_ml_forecasts[ml_pred_orders] ),
+    fact_ml_forecasts[split_type] = "VALIDATION"
+)
+
+Validation WAPE % =
+VAR AbsErr =
+    SUMX(
+        FILTER( fact_ml_forecasts, fact_ml_forecasts[split_type] = "VALIDATION" ),
+        ABS( fact_ml_forecasts[actual_orders] - fact_ml_forecasts[ml_pred_orders] )
+    )
+RETURN
+DIVIDE( AbsErr, [Validation Actual Orders], 0 )
+
+Sim. ML Wasted Units (Holdout) =
+CALCULATE(
+    SUM( fact_ml_forecasts[sim_ml_wasted_units] ),
+    fact_ml_forecasts[split_type] = "VALIDATION"
+)
+
+Sim. Legacy Wasted Units (Holdout) =
+CALCULATE(
+    SUM( fact_ml_forecasts[sim_legacy_wasted_units] ),
+    fact_ml_forecasts[split_type] = "VALIDATION"
+)
+
+Sim. Waste Reduction % (ML vs Legacy) =
+DIVIDE(
+    [Sim. Legacy Wasted Units (Holdout)] - [Sim. ML Wasted Units (Holdout)],
+    [Sim. Legacy Wasted Units (Holdout)],
+    0
+)
+
+Sim. Waste Cost Savings (INR Holdout) =
+CALCULATE(
+    SUM( fact_ml_forecasts[est_waste_savings_cost] ),
+    fact_ml_forecasts[split_type] = "VALIDATION"
+)
+
+Future 10Wk Forecast Orders =
+CALCULATE(
+    SUM( fact_ml_forecasts[ml_pred_orders] ),
+    fact_ml_forecasts[split_type] = "FUTURE_FORECAST"
+)
+
+
+// --- 04. TIME INTELLIGENCE & ROLLING TRENDS ---
+
+Orders WoW Change % =
+VAR CurrentWk = MAX( dim_calendar[week] )
+VAR CurrentOrders = [Total Orders]
+VAR PrevOrders =
+    CALCULATE(
+        [Total Orders],
+        FILTER( ALL( dim_calendar ), dim_calendar[week] = CurrentWk - 1 )
+    )
+RETURN
+DIVIDE( CurrentOrders - PrevOrders, PrevOrders, BLANK() )
+
+Orders 4-Week Rolling Avg =
+VAR CurrentWk = MAX( dim_calendar[week] )
+RETURN
+AVERAGEX(
+    FILTER(
+        ALL( dim_calendar ),
+        dim_calendar[week] >= CurrentWk - 3 && dim_calendar[week] <= CurrentWk
+    ),
+    [Total Orders]
+)
+
+
+// --- 05. INVENTORY PLANNING KPIs ---
+
+Total Recommended Safety Stock =
+SUM( fact_inventory_plan[recommended_safety_stock] )
+
+High Risk SKU-Kitchen Count =
+CALCULATE(
+    COUNTROWS( fact_inventory_plan ),
+    fact_inventory_plan[overproduction_risk_tier] = "HIGH_RISK"
+)
+
+Class A Item Revenue Share % =
+DIVIDE(
+    CALCULATE(
+        [Total Gross Revenue (INR)],
+        FILTER( fact_inventory_plan, fact_inventory_plan[abc_class] = "A" )
+    ),
+    [Total Gross Revenue (INR)],
+    0
+)

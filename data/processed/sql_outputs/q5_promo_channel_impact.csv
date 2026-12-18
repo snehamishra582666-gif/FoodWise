@@ -1,0 +1,5 @@
+promo_channel,record_count,avg_discount_pct,avg_orders_per_week,avg_revenue_per_week,sim_waste_rate_pct,stockout_rate_pct,avg_risk_score
+Emailer + Homepage,19231,25.3,816.2,222992.0,4.12,48.39,44.5
+Homepage Only,30624,11.28,455.9,96021.77,11.39,10.71,38.7
+Emailer Only,17819,22.55,431.3,118087.7,9.82,36.33,42.4
+No Promo,388874,3.54,211.4,58089.86,19.25,8.09,42.7

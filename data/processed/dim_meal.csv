@@ -1,0 +1,52 @@
+meal_id,category,cuisine,meal_label,est_shelf_life_days,est_spoilage_rate,est_cogs_pct,perishability_tier
+1062,Beverages,Italian,Beverages (Italian) #1062,14,0.15,0.24,Low
+1109,Rice Bowl,Indian,Rice Bowl (Indian) #1109,2,0.75,0.31,High
+1198,Extras,Thai,Extras (Thai) #1198,7,0.3,0.26,Low
+1207,Beverages,Continental,Beverages (Continental) #1207,14,0.15,0.24,Low
+1216,Pasta,Italian,Pasta (Italian) #1216,3,0.7,0.29,Medium
+1230,Beverages,Continental,Beverages (Continental) #1230,14,0.15,0.24,Low
+1247,Biryani,Indian,Biryani (Indian) #1247,2,0.76,0.33,High
+1248,Beverages,Indian,Beverages (Indian) #1248,14,0.15,0.24,Low
+1311,Extras,Thai,Extras (Thai) #1311,7,0.3,0.26,Low
+1438,Soup,Thai,Soup (Thai) #1438,2,0.72,0.26,High
+1445,Seafood,Continental,Seafood (Continental) #1445,1,0.95,0.4,Critical
+1525,Other Snacks,Thai,Other Snacks (Thai) #1525,5,0.45,0.27,Medium
+1543,Desert,Indian,Desert (Indian) #1543,4,0.55,0.28,Medium
+1558,Pizza,Continental,Pizza (Continental) #1558,2,0.78,0.3,High
+1571,Fish,Continental,Fish (Continental) #1571,1,0.94,0.38,Critical
+1727,Rice Bowl,Indian,Rice Bowl (Indian) #1727,2,0.75,0.31,High
+1754,Sandwich,Italian,Sandwich (Italian) #1754,1,0.88,0.31,Critical
+1770,Biryani,Indian,Biryani (Indian) #1770,2,0.76,0.33,High
+1778,Beverages,Italian,Beverages (Italian) #1778,14,0.15,0.24,Low
+1803,Extras,Thai,Extras (Thai) #1803,7,0.3,0.26,Low
+1847,Soup,Thai,Soup (Thai) #1847,2,0.72,0.26,High
+1878,Starters,Thai,Starters (Thai) #1878,2,0.8,0.32,High
+1885,Beverages,Thai,Beverages (Thai) #1885,14,0.15,0.24,Low
+1902,Biryani,Indian,Biryani (Indian) #1902,2,0.76,0.33,High
+1962,Pizza,Continental,Pizza (Continental) #1962,2,0.78,0.3,High
+1971,Sandwich,Italian,Sandwich (Italian) #1971,1,0.88,0.31,Critical
+1993,Beverages,Thai,Beverages (Thai) #1993,14,0.15,0.24,Low
+2104,Fish,Continental,Fish (Continental) #2104,1,0.94,0.38,Critical
+2126,Pasta,Italian,Pasta (Italian) #2126,3,0.7,0.29,Medium
+2139,Beverages,Indian,Beverages (Indian) #2139,14,0.15,0.24,Low
+2290,Rice Bowl,Indian,Rice Bowl (Indian) #2290,2,0.75,0.31,High
+2304,Desert,Indian,Desert (Indian) #2304,4,0.55,0.28,Medium
+2306,Pasta,Italian,Pasta (Italian) #2306,3,0.7,0.29,Medium
+2322,Beverages,Continental,Beverages (Continental) #2322,14,0.15,0.24,Low
+2444,Seafood,Continental,Seafood (Continental) #2444,1,0.95,0.4,Critical
+2490,Salad,Italian,Salad (Italian) #2490,1,0.92,0.32,Critical
+2492,Desert,Indian,Desert (Indian) #2492,4,0.55,0.28,Medium
+2494,Soup,Thai,Soup (Thai) #2494,2,0.72,0.26,High
+2539,Beverages,Thai,Beverages (Thai) #2539,14,0.15,0.24,Low
+2569,Salad,Italian,Salad (Italian) #2569,1,0.92,0.32,Critical
+2577,Starters,Thai,Starters (Thai) #2577,2,0.8,0.32,High
+2581,Pizza,Continental,Pizza (Continental) #2581,2,0.78,0.3,High
+2631,Beverages,Indian,Beverages (Indian) #2631,14,0.15,0.24,Low
+2640,Starters,Thai,Starters (Thai) #2640,2,0.8,0.32,High
+2664,Salad,Italian,Salad (Italian) #2664,1,0.92,0.32,Critical
+2704,Other Snacks,Thai,Other Snacks (Thai) #2704,5,0.45,0.27,Medium
+2707,Beverages,Italian,Beverages (Italian) #2707,14,0.15,0.24,Low
+2760,Other Snacks,Thai,Other Snacks (Thai) #2760,5,0.45,0.27,Medium
+2826,Sandwich,Italian,Sandwich (Italian) #2826,1,0.88,0.31,Critical
+2867,Seafood,Continental,Seafood (Continental) #2867,1,0.95,0.4,Critical
+2956,Fish,Continental,Fish (Continental) #2956,1,0.94,0.38,Critical

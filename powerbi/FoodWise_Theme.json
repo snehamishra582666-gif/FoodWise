@@ -1,0 +1,28 @@
+{
+  "name": "FoodWise Corporate Analytics Theme",
+  "dataColors": [
+    "#0F4C5C",
+    "#2A9D8F",
+    "#E36414",
+    "#F4A261",
+    "#D62828",
+    "#3B82F6",
+    "#6366F1",
+    "#64748B"
+  ],
+  "background": "#F8FAFC",
+  "foreground": "#0F172A",
+  "tableAccent": "#0F4C5C",
+  "good": "#2A9D8F",
+  "neutral": "#F4A261",
+  "bad": "#D62828",
+  "visualStyles": {
+    "*": {
+      "*": {
+        "background": [{ "color": { "solid": { "color": "#FFFFFF" } }, "transparency": 0 }],
+        "border": [{ "show": true, "color": { "solid": { "color": "#E2E8F0" } }, "radius": 8 }],
+        "title": [{ "fontColor": { "solid": { "color": "#0F172A" } }, "fontFamily": "Segoe UI Semibold", "fontSize": 12 }]
+      }
+    }
+  }
+}
